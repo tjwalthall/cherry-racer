@@ -1,11 +1,12 @@
 export const W=640,H=360, SEG=180, ROAD=1700, CAM=1050, DEPTH=.89, PLAYER_Z=880, DRAW=165;
 export const MAX=10200, TOP_SPEED=12500, TURBO=13800, TIME=112, FINISH=936000;
 export const NIGHT_JUMP={
- start:795600, lip:810000, landing:824400, cans:797400, retry:792000,
+ start:795600, lip:810000, landing:824400, cans:797400, approach:792000,
  minimumSpeed:10500
 };
 export const jumpProgress=z=>Math.max(0,Math.min(1,(z-NIGHT_JUMP.lip)/(NIGHT_JUMP.landing-NIGHT_JUMP.lip)));
 export const jumpArc=z=>Math.sin(Math.PI*jumpProgress(z));
+export const lowRoadDrop=z=>1050*jumpArc(z)**2;
 export const ZONES=[
  {name:'CHERRY COAST', sky:['#168cc3','#7fe9e3'], land:['#66955a','#75a763'], far:'#488cb2',near:'#26b0bf',edge:'#ffe4b3', prop:'palm', curve:.81},
  {name:'CHERRY CANYON',sky:['#784d97','#ffbd93'],land:['#a95648','#bb6650'],far:'#a76879',near:'#a65a55',edge:'#ffc290',prop:'cactus',curve:.93},

@@ -1,4 +1,4 @@
-import {W,H,SEG,ROAD,CAM,DEPTH,PLAYER_Z,DRAW,FINISH,NIGHT_JUMP,jumpArc,ZONES,BILLBOARD_LINES,rng,lerp,clamp} from './config.js';
+import {W,H,SEG,ROAD,CAM,DEPTH,PLAYER_Z,DRAW,FINISH,NIGHT_JUMP,jumpArc,lowRoadDrop,ZONES,BILLBOARD_LINES,rng,lerp,clamp} from './config.js';
 import {art,landscape,poly} from './art.js';
 export const zoneAt=z=>clamp(Math.floor(z/(FINISH/4)),0,3);
 const layouts=ZONES.map((_,i)=>landscape(i)), night=landscape(3,true);
@@ -52,16 +52,16 @@ for(let z=7300,iCan=0;z<FINISH-6800;iCan++){
  const k=zoneAt(z),x=lane(), n=3+(a()*3|0);
  for(let j=0;j<n;j++){
   const cherryZ=z+j*1130;
-  if(cherryZ<ramp.retry-3200||cherryZ>ramp.landing+2500)pickups.push({z:cherryZ,x,type:'cherry',size:370});
+  if(cherryZ<ramp.approach-3200||cherryZ>ramp.landing+2500)pickups.push({z:cherryZ,x,type:'cherry',size:370});
  }
  if(iCan===0||a()<.34){
   const canZ=z+n*1130+300, canX=a()<.52?x:lane();
-  if(canZ<ramp.retry-3200||canZ>ramp.landing+2500)pickups.push({z:canZ,x:canX,type:'can',size:350});
+  if(canZ<ramp.approach-3200||canZ>ramp.landing+2500)pickups.push({z:canZ,x:canX,type:'can',size:350});
  }
  z+=n*1130+4600+a()*3500-k*530;
 }
-// A full row makes the required power-up easy to line up on approach.
-for(const x of [-.90,-.54,-.18,.18,.54,.90]){
+// Leave just one can in each lane so lining one up still takes aim.
+for(const x of [-.56,0,.56]){
  pickups.push({z:ramp.cans,x,type:'can',size:460,rampGate:true});
 }
 for(let i=1;i<=11;i++){
@@ -72,11 +72,11 @@ const rampTraffic=[
  {z:ramp.lip-7800,x:-.63,frame:0,v:4700},
  {z:ramp.lip-6000,x:.66,frame:2,v:4750},
  {z:ramp.lip-4450,x:.43,frame:1,v:5150}
-].map(car=>({...car,base:car.x,startZ:car.z,type:'traffic',size:870,phase:0,rampDecoy:true}));
+].map(car=>({...car,base:car.x,type:'traffic',size:870,phase:0,rampDecoy:true}));
 for(let z=14400;z<FINISH-16000;){
  const k=zoneAt(z);
  const car={z,x:lane(),type:'traffic',frame:a()*4|0,size:870,v:2850+a()*2750+k*160,phase:a()*6.28};
- if(z<ramp.retry-33000||z>ramp.landing+1700)cars.push(car);
+ if(z<ramp.approach-33000||z>ramp.landing+1700)cars.push(car);
  z+=8100+a()*11600-k*1050;
 }
 function raceBillboards(random){
@@ -128,14 +128,16 @@ const quad=(g,c,p,q,w=1,offset=0)=>poly(g,c,p.x+p.w*(offset-w),p.y,q.x+q.w*(offs
 export function drawRoad(g,s){
  backdrop(g,s);
  const playerZ=s.pos+PLAYER_Z;
- const jumpLift=s.jump?(s.jump.clears?jumpArc(playerZ)*1200:0):0;
+ const onLowRoad=s.jump&&!s.jump.clears;
+ const jumpLift=s.jump?.clears?jumpArc(playerZ)*1200:onLowRoad?-lowRoadDrop(playerZ):0;
  const base=segment(s.pos), pc=(s.pos-base.z)/SEG, cy=heightAt(playerZ)+CAM+jumpLift;
  const points=[],x0=s.x*ROAD;
  let bend=0,dx=-(base.curve)*pc;
  for(let i=0;i<=DRAW;i++){
   const p=segment(base.z+i*SEG),d=p.z-s.pos;
   const scale=DEPTH/Math.max(1,d);
-  points.push({x:W/2+scale*(bend-x0)*W/2,y:H*.45-scale*(p.y-cy)*H/2,w:scale*ROAD*W/2,scale,d,clip:H});
+  const deckY=p.y-(onLowRoad?lowRoadDrop(p.z):0);
+  points.push({x:W/2+scale*(bend-x0)*W/2,y:H*.45-scale*(deckY-cy)*H/2,w:scale*ROAD*W/2,scale,d,clip:H});
   bend+=dx;dx+=p.curve;
  }
  let clip=H;
@@ -156,6 +158,11 @@ export function drawRoad(g,s){
     quad(g,band?'#160f25':'#1a112b',p,q,.97);
     quad(g,'#684365',p,q,.018,-1.10);
     quad(g,'#684365',p,q,.018,1.10);
+    if(onLowRoad){
+     quad(g,'#ad755e',p,q,.91);
+     quad(g,band?'#40303e':'#493745',p,q,.88);
+     if(band)quad(g,'#ba8b76',p,q,.013);
+    }
    }else{
     quad(g,landing?'#6be6d7':launch?'#ff9b68':pink[band],p,q,1.08);
     quad(g,z.edge,p,q,1.012);

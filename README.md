@@ -27,9 +27,9 @@ Holding the throttle down builds toward a higher top speed. At the top end, tigh
 
 Cherries are worth 100 points times the current multiplier; every third consecutive pickup raises it, up to ×8. Missing a cherry keeps the chain going, but collisions reset it. Passing cars earns 60 points, and fast close passes add 230 times the current multiplier. Cherry Cola cans add 300 points and trigger 3.75 seconds of turbo. During turbo, smashing through a traffic car blasts it off the road and adds 500 points times your multiplier. Finishing earns 2,400 points plus 65 points for each second left. The canyon sometimes has a rider on the road. Give that horse room.
 
-The Nightfall Jump spans a broken stretch of road in Cherry City. Grab one of the Cherry Cola cans across the approach and keep your speed over the lip. Steer through the airborne cherry trail and land for a 1,200-point bonus. A missed jump puts you back at the approach with a fresh set of cans and costs 2.5 seconds.
+The Nightfall Jump spans a broken stretch of road in Cherry City. Grab one of the three Cherry Cola cans on the approach and keep your speed over the lip. Steer through the airborne cherry trail and land for a 1,200-point bonus. Without the jump, the lower road scrubs speed and still takes you to the finish. Clear the jump to post a leaderboard score.
 
-Near halfway, the Canmandos overtake you and cut across the lane. Brake or steer clear, or hit them while C4 turbo is active.
+Near halfway, the Canmandos overtake you, ease off briefly, then cut across the lane. Brake or steer clear, or hit them while C4 turbo is active.
 
 ## Publish to GitHub Pages
 

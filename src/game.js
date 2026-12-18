@@ -39,7 +39,7 @@ function pause(){
 function end(finished){
  if(finished){s.score+=2400+Math.floor(s.left*65);audio.effect('finish');spark(320,220,70,['#ff557b','#ffe3a5','#fb98e0','#79f4db'],200)}
  else audio.effect('hit');
- result={finished,qualified:s.score>0&&(board.length<5||s.score>board[4].score),delay:finished?1.65:.65};
+ result={finished,qualified:s.jumpCleared&&s.score>0&&(board.length<5||s.score>board[4].score),delay:finished?1.65:.65};
  setMode('finish');
 }
 function scores(){
@@ -47,6 +47,7 @@ function scores(){
  letters=[0,0,0];cursor=0;
  if(record)audio.effect('record');
  overlay.innerHTML='<div class="panel"><div class="eyebrow">'+(record?'NEW HIGH SCORE':result.finished?'COAST TO CITY':'TIME EXPIRED')+'</div><h2>'+(result.finished?'RUN COMPLETE':'GAME OVER')+'</h2><p>'+num(s.score)+' PTS &nbsp; / &nbsp; '+s.count+' CHERRIES &nbsp; / &nbsp; BEST ×'+Math.max(1,s.best)+'</p>'+
+ (!s.jumpCleared?'<p>CLEAR NIGHTFALL JUMP TO POST A HIGH SCORE</p>':'')+
  (result.qualified?'<div>ENTER YOUR INITIALS</div><div class="initials"><input aria-label="Three-letter initials" autocomplete="off" autocapitalize="characters" maxlength="3" placeholder="AAA"><div id="slots"><button type="button" data-slot="0">A</button><button type="button" data-slot="1">A</button><button type="button" data-slot="2">A</button></div></div><p>TYPE OR USE ↑ ↓ TO CHANGE · ← → TO SELECT</p><button class="cta" data-action="save">SAVE SCORE</button>':ranking()+'<div class="actions"><button class="cta" data-action="restart">RACE AGAIN</button><button data-action="title">TITLE</button></div>')+'</div>';
  action('save',submit);action('restart',start);action('title',title);
  if(result.qualified){overlay.querySelectorAll('[data-slot]').forEach((el,i)=>el.addEventListener('click',()=>{cursor=i;changeLetter(1)}));refreshLetters()}
@@ -189,12 +190,25 @@ function updateCommandoJeep(dt,previousPlayerZ,playerZ){
   // Overtake on the clearer side before committing to a fixed crossing.
   jeep.z+=Math.max(TURBO+1200,s.v+5200)*dt;
   const cutSpeed=clamp(s.v*.40,1900,5500);
-  const lead=clamp((s.v-cutSpeed)*.50+140,1300,4400);
+  const paceSpeed=s.v*.87;
+  const glanceTime=.29;
+  const lead=clamp((s.v-cutSpeed)*.50+140,1300,4400)+(s.v-paceSpeed)*glanceTime;
   if(jeep.z-playerZ<lead)return;
-  jeep.state='cut';
-  jeep.cutAge=0;
+  jeep.state='pace';
+  jeep.paceLeft=glanceTime;
+  jeep.paceSpeed=paceSpeed;
   jeep.cutSpeed=cutSpeed;
   jeep.cutX=clamp(s.x,-.71,.71);
+  return;
+ }
+
+ if(jeep.state==='pace'){
+  jeep.z+=jeep.paceSpeed*dt;
+  jeep.paceLeft-=dt;
+  if(jeep.paceLeft<=0){
+   jeep.state='cut';
+   jeep.cutAge=0;
+  }
   return;
  }
 
@@ -225,39 +239,15 @@ function updateCommandoJeep(dt,previousPlayerZ,playerZ){
 
 function launchJump(){
  const clears=s.boost>0&&s.v>=NIGHT_JUMP.minimumSpeed&&Math.abs(s.x)<1.04;
- s.jump={clears,speed:Math.max(s.v,MAX*.68)};
+ s.jump={clears,speed:clears?s.v:Math.max(s.v,MAX*.32)};
  s.vx*=.4;
  s.slide=0;
- shout(clears?'CHERRY SKYWAY!':'NEED C4 BOOST!');
+ if(!clears){
+  s.boost=0;
+  s.throttleRun=0;
+ }
+ shout(clears?'CHERRY SKYWAY!':'LOW ROAD · SPEED LOST');
  audio.effect(clears?'boost':'skid');
-}
-
-function resetMissedJump(){
- const ramp=NIGHT_JUMP;
- s.jump=null;
- s.pos=ramp.retry-PLAYER_Z;
- s.x=0;
- s.v=MAX*.50;
- s.vx=0;
- s.throttleRun=0;
- s.boost=0;
- s.combo=0;
- s.hit=.6;
- s.kick=0;
- s.left=Math.max(0,s.left-2.5);
- for(const pickup of s.world.pickups){
-  if(pickup.rampGate)pickup.dead=false;
- }
- for(const car of s.world.traffic){
-  if(!car.rampDecoy)continue;
-  car.z=car.startZ;
-  car.x=car.base;
-  car.wreck=null;
-  car.crashed=car.passed=car.dead=false;
- }
- shout('MISSED THE JUMP — GRAB C4!');
- audio.effect('blast');
- spark(carX(),carY()-4,30,['#ffed9f','#ffa15f','#ff526d','#a1617d'],150);
 }
 
 function update(dt,c){
@@ -308,18 +298,14 @@ function update(dt,c){
  s.v=clamp(s.v+(accel-shoulderDrag-s.slide*350)*dt,0,TURBO);
  if(s.hit>.6)s.v=Math.max(0,s.v-350*dt);
  if(s.jump){
-  // Takeoff speed carries the car. A little steering is available for the cherry arc.
+  // The boost carries the car through the air. The lower road scrubs speed.
+  if(!s.jump.clears)s.jump.speed=Math.max(MAX*.32,s.jump.speed-24500*dt);
   s.v=s.jump.speed;
-  s.x=clamp(s.x,-.97,.97);
+  s.x=clamp(s.x,s.jump.clears?-.97:-.82,s.jump.clears?.97:.82);
  }
  s.pos+=s.v*dt;s.pan+=(curve*19*pct+s.turn*2)*dt;
  const now=s.pos+PLAYER_Z;
  if(old<ramp.lip&&now>=ramp.lip&&!s.jumpCleared)launchJump();
- if(s.jump&&!s.jump.clears&&now>=lerp(ramp.lip,ramp.landing,.53)){
-  resetMissedJump();
-  if(s.left<=0)end(false);
-  return;
- }
  const zone=zoneAt(now);if(zone!==s.zone){s.zone=zone;s.ann=2.7}
  const upcoming=Math.max(
   Math.abs(segment(now).curve),
@@ -378,13 +364,15 @@ function update(dt,c){
   }
   if(!o.passed&&prev>=old&&o.z<now){o.passed=true;if(!o.crashed){s.score+=60;if(gap>=.29&&gap<.49&&pct>.48){s.score+=230*mult();shout('CHERRY CLOSE!');audio.effect('near')}}}
  }
- if(s.jump?.clears&&now>=ramp.landing){
+ if(s.jump&&now>=ramp.landing){
+  s.jumpCleared=s.jump.clears;
   s.jump=null;
-  s.jumpCleared=true;
-  s.score+=1200;
-  shout('JUMP CLEARED! +1200');
-  audio.effect('combo',mult());
-  spark(carX(),carY()+28,22,['#fff2ab','#ffab73','#ff6798'],128);
+  if(s.jumpCleared){
+   s.score+=1200;
+   shout('JUMP CLEARED! +1200');
+   audio.effect('combo',mult());
+   spark(carX(),carY()+28,22,['#fff2ab','#ffab73','#ff6798'],128);
+  }
  }
  updateCommandoJeep(dt,old,now);
  if(now>=FINISH)end(true);else if(s.left<=0){s.left=0;end(false)}
@@ -396,16 +384,15 @@ function car(){
  const z=s.pos/100, cx=carX(), turbo=s.boost>0;
  let cy=carY()+Math.sin(z*1.26)*(s.v/MAX)*1.6;
  let pitch=0;
- if(s.jump){
+ if(s.jump?.clears){
   const t=jumpProgress(s.pos+PLAYER_Z);
-  const lift=s.jump.clears?104*Math.sin(Math.PI*t):36*Math.sin(Math.PI*t/.53)-135*(t/.53)**3;
-  cy-=lift;
-  pitch=s.jump.clears?.17*(.5-t):-.27*t/.53;
+  cy-=104*Math.sin(Math.PI*t);
+  pitch=.17*(.5-t);
  }
  if(s.kick>0)cy-=Math.sin(Math.PI*clamp(s.kick/1.2,0,1))*83;
  if(mode==='title'){cy-=9}
  const contact=carY()+39;
- if(!s.jump)poly(g,'#150d2399',cx-68,contact-2,cx-56,contact-7,cx+56,contact-7,cx+68,contact-2,cx+57,contact+3,cx-57,contact+3);
+ if(!s.jump?.clears)poly(g,'#150d2399',cx-68,contact-2,cx-56,contact-7,cx+56,contact-7,cx+68,contact-2,cx+57,contact+3,cx-57,contact+3);
  if(turbo){
   for(let i=0;i<16;i++){
    const phase=((s.elapsed*(1.15+i%3*.37)+i*.183)%1), side=i%2?1:-1,x=W/2+side*(89+phase*(W*.51)+i%4*12),y=H*.47+phase*(H*.57)+i%4*3;
@@ -445,7 +432,7 @@ function car(){
 function hud(){
  g.fillStyle='#180b24cc';g.fillRect(0,0,W,44);g.fillStyle='#ff7385';g.fillRect(0,43,W,1);
  text('SCORE',17,14,10,'#ff8ba6');text(num(s.score),17,33,18);
- text('BEST',148,14,10,'#ff8ba6');text(num(Math.max(rank(),s.score)),148,33,15);
+ text('BEST',148,14,10,'#ff8ba6');text(num(s.jumpCleared?Math.max(rank(),s.score):rank()),148,33,15);
  text('TIME',322,14,10,'#ffc084','center');text(num(Math.ceil(s.left),3),322,34,21,s.left<20?'#ff6c85':'#fff0cf','center');
  text('CHERRIES',472,14,10,'#ff8ba6','right');text(num(s.count,2)+' / ×'+mult(),472,33,17,'#ffe1af','right');
  text('MPH',623,14,10,'#ff8ba6','right');text(num(Math.round(s.v/MAX*188),3),623,34,21,s.boost>0?'#ff8ea8':'#ffe1af','right');
@@ -465,6 +452,10 @@ function hud(){
   g.fillStyle='#290f2de8';g.fillRect(16,61,206,34);
   text('NIGHTFALL JUMP',24,75,12,'#ffe0ac');
   text(s.boost>0?'BOOST READY · STAY ON ROAD':'GRAB CHERRY COLA TO CLEAR',24,89,10,s.boost>0?'#8eeeda':'#ffc088');
+ }else if(s.jump&&!s.jump.clears){
+  g.fillStyle='#290f2de8';g.fillRect(16,61,206,34);
+  text('LOW ROAD',24,75,12,'#ffe0ac');
+  text('BOOST THE JUMP TO RANK',24,89,10,'#ffc088');
  }else if(s.ann>0){g.fillStyle='#180d25d9';g.fillRect(16,61,191,32);text('STAGE 0'+(s.zone+1),24,73,9,'#ffc287');text(ZONES[s.zone].name,24,88,15,'#fff0cd')}
  if(s.boost>0){g.fillStyle='#210c24df';g.fillRect(237,309,166,26);text('C4 TURBO',320,320,10,'#ffe49e','center');g.fillStyle='#ff587e';g.fillRect(246,325,148*s.boost/3.75,3)}
  if(s.banner>0)text(s.msg,320,235,19,'#ffdc98','center');
