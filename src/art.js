@@ -7,7 +7,7 @@ function sprite(key,frame){
  const ink='#211125',red='#bd173f',light='#ff5b76',gold='#ffd68d';
  if(key==='player'||key==='traffic'){
   const is=key==='player', colors=[['#d92249','#ff6b7a','#830a34'],['#36aab8','#91ffdb','#176375'],['#e6ae44','#fff2a8','#8d4b43'],['#9166c3','#e4b7fa','#543273'],['#dfd9bf','#fff7cf','#746885']];
-  g.scale(w/112,h/54);const [base,shine,dark]=colors[is?0:frame+1],s=is?(frame-1)*7:0;
+  g.scale(w/112,h/54);const [base,shine,dark]=colors[is?0:frame+1],s=is&&ASSETS.player.frames>1?(frame-1)*7:0;
   p('#150c1d',0,47,12,42,100,42,112,47,104,52,11,52);
   r(8,30,16,20,ink);r(89,30,16,20,ink);r(10,44,11,4,'#42324b');r(92,44,11,4,'#42324b');
   p(dark,4,28,12,17,23+s,15,34+s,5,76+s,5,88+s,15,102,17,109,28,107,43,5,43);
@@ -80,6 +80,15 @@ function sprite(key,frame){
   p('#ec9e74',27,25,32,20,40,22,42,30,41,36,29,35);p('#df5966',24,31,44,31,47,40,39,43,30,41,22,43);
   p('#623e42',17,21,18,16,26,14,27,6,33,3,43,5,46,14,55,16,56,21,42,24,26,23);p('#e1a564',18,17,28,15,29,7,34,5,42,7,44,15,54,17,50,20,25,21);
   if(frame===1){p('#a76148',22,57,15,66,3,63,1,69,17,74,27,65);p('#a76148',49,58,55,65,66,61,69,67,55,74,44,65)}
+ }else if(key==='jumpSign'){
+  r(75,40,14,27,'#48304d');
+  r(77,44,3,23,'#a87285');
+  r(0,0,164,48,'#210d27');
+  r(2,2,160,44,'#ffe38e');
+  r(5,5,154,38,'#4a183b');
+  for(let x=8;x<153;x+=12)p('#dd5c65',x,5,x+6,5,x+1,10,x-5,10);
+  g.font='bold 14px monospace';g.fillStyle='#fff0bd';g.fillText('NIGHTFALL JUMP',22,26);
+  g.font='bold 10px monospace';g.fillStyle='#ffcb71';g.fillText('C4 BOOST REQUIRED',31,39);
  }else if(key==='finish'){
   r(0,0,164,40,ink);r(3,3,158,34,'#983252');for(let i=0;i<20;i++)for(let j=0;j<4;j++)if((i+j)%2===0)r(2+i*8,4+j*8,8,8,'#fff0cc');
   r(37,8,90,23,ink);g.fillStyle='#ffb584';g.font='bold 17px monospace';g.fillText('FINISH',51,26);

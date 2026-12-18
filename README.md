@@ -23,6 +23,8 @@ Open [localhost:8000](http://127.0.0.1:8000). Use an HTTP server rather than ope
 
 On touch devices, use the on-screen controls in landscape. During initials entry, type a three-letter tag, or use left/right to select a slot and up/down to change its letter. Press Enter or Start to save. The five best scores are stored locally in the browser on that device and origin. Use the same URL and browser profile to keep them between sessions.
 
+Holding the throttle down builds toward a higher top speed. At the top end, tight bends can push the car wide. Lift off or tap the brake before the curve, then get back on the gas as the road opens up. Watch for the corner cue and tire smoke. C4 turbo adds grip while the boost lasts, and the shoulder scrubs speed quickly.
+
 Cherries are worth 100 points times the current multiplier; every third consecutive pickup raises it, up to ×8. Missing a cherry keeps the chain going, but collisions reset it. Passing cars earns 60 points, and fast close passes add 230 times the current multiplier. Cherry Cola cans add 300 points and trigger 3.75 seconds of turbo. During turbo, smashing through a traffic car blasts it off the road and adds 500 points times your multiplier. Finishing earns 2,400 points plus 65 points for each second left. The canyon sometimes has a rider on the road. Give that horse room.
 
 ## Publish to GitHub Pages
@@ -46,10 +48,11 @@ The generated title illustration is [assets/title.jpg](assets/title.jpg). The su
 
 | Manifest key | Frame size | Frames and orientation |
 | --- | ---: | --- |
-| player | 112 × 54 | 3: rear view steering left, straight, steering right |
+| player | 132 × 68 | 1: rear view. Steering motion is applied by the renderer |
 | traffic | 72 × 38 | 4: rear view, four paint variants |
 | cherry | 32 × 34 | 1: front facing, pair of cherries; bobbing is rendered separately |
 | can | 27 × 43 | 1: upright, front facing, Cherry Cola only |
+| commandoJeep | 192 × 192 | 1: rear three-quarter view of the Canmandos in their jeep |
 | horse | 70 × 85 | 2: rear view of rider and horse, neutral then kick |
 | billboard | 164 × 92 | 14: one pair per slogan in `BILLBOARD_LINES`, with the left-shoulder pole first and right-shoulder pole second |
 | palm | 77 × 128 | 1: upright with trunk at ground |
@@ -60,6 +63,6 @@ The generated title illustration is [assets/title.jpg](assets/title.jpg). The su
 
 [art.js](src/art.js) builds the placeholder sprites and backdrops. Replace `landscape()` with images sized 640 × 200 for the opaque sky and 768 × 100 for the transparent far/near panoramas. The panoramas repeat horizontally so their edges must tile. Provide both dusk and night city versions. The title image is a 16:9 illustration with space on the left for live title text.
 
-[road.js](src/road.js) controls track profiles, scenery spacing, traffic and pickup spawns. [game.js](src/game.js) implements driving, collision, points, timer, HUD and interfaces. [audio.js](src/audio.js) is an independent Web Audio module with an original 140 BPM synthwave score and synthesized sound effects; keep `unlock`, `mute`, `tick` and `effect` as the adapter interface when substituting licensed audio. The player car and can are prototype artwork. The optional pit-crew intro is not part of this build.
+[road.js](src/road.js) controls track profiles, scenery spacing, traffic and pickup spawns. [game.js](src/game.js) implements driving, collision, points, timer, HUD and interfaces. [audio.js](src/audio.js) is an independent Web Audio module that plays [Turbo Thrill](assets/turbo-thrill.mp3) and synthesizes the game’s sound effects; keep `unlock`, `mute`, `tick` and `effect` as the adapter interface when substituting licensed audio. The player car uses a custom rear-view sprite, and the can uses the supplied render. The optional pit-crew intro is not part of this build.
 
 Title image generated with the built-in image tool. See [the prompt](assets/title-prompt.txt).

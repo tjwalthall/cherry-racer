@@ -1,5 +1,11 @@
 export const W=640,H=360, SEG=180, ROAD=1700, CAM=1050, DEPTH=.89, PLAYER_Z=880, DRAW=165;
-export const MAX=10200, TURBO=13800, TIME=112, FINISH=936000;
+export const MAX=10200, TOP_SPEED=12500, TURBO=13800, TIME=112, FINISH=936000;
+export const NIGHT_JUMP={
+ start:795600, lip:810000, landing:824400, cans:797400, retry:792000,
+ minimumSpeed:10500
+};
+export const jumpProgress=z=>Math.max(0,Math.min(1,(z-NIGHT_JUMP.lip)/(NIGHT_JUMP.landing-NIGHT_JUMP.lip)));
+export const jumpArc=z=>Math.sin(Math.PI*jumpProgress(z));
 export const ZONES=[
  {name:'CHERRY COAST', sky:['#168cc3','#7fe9e3'], land:['#66955a','#75a763'], far:'#488cb2',near:'#26b0bf',edge:'#ffe4b3', prop:'palm', curve:.81},
  {name:'CHERRY CANYON',sky:['#784d97','#ffbd93'],land:['#a95648','#bb6650'],far:'#a76879',near:'#a65a55',edge:'#ffc290',prop:'cactus',curve:.93},
@@ -17,16 +23,18 @@ export const BILLBOARD_LINES=[
 ];
 
 export const ASSETS={
- player:{src:null,width:112,height:54,frames:3},
+ player:{src:'assets/player-testarossa.png',width:132,height:68,frames:1},
  traffic:{src:null,width:72,height:38,frames:4},
  cherry:{src:null,width:32,height:34,frames:1},
  can:{src:'assets/cherry-cola-render.png',crop:[42,33,436,816],width:27,height:43,frames:1},
+ commandoJeep:{src:'assets/canmandos-jeep.png',width:192,height:192,frames:1},
  horse:{src:null,width:70,height:85,frames:2},
  billboard:{src:null,width:164,height:92,frames:BILLBOARD_LINES.length*2},
  palm:{src:null,width:77,height:128,frames:1},
  cactus:{src:null,width:59,height:100,frames:1},
  orchard:{src:null,width:91,height:105,frames:1},
  lamp:{src:null,width:46,height:119,frames:1},
+ jumpSign:{src:null,width:164,height:67,frames:1},
  finish:{src:null,width:164,height:40,frames:1}
 };
 export const GAMEPAD={axis:0,deadzone:.22, left:14,right:15,up:12,down:13,gas:[0,7],brake:[1,6],start:9,select:8};

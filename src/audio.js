@@ -1,43 +1,33 @@
-// Original 140 BPM arcade score and synthesized effects. No audio downloads.
-const STEP = 60 / 140 / 4;
-const hz = midi => 440 * 2 ** ((midi - 69) / 12);
-const PROGRESSION = [
- {bass:33, chord:[57,60,64,71]},
- {bass:29, chord:[57,60,65,67]},
- {bass:36, chord:[55,60,64,67]},
- {bass:31, chord:[55,59,62,69]}
-];
-const BASS = [0,0,12,0, 7,0,0,12, 0,0,12,0, 7,12,0,7];
-// Each tuple gives a sixteenth-note position, MIDI pitch and duration in steps.
-const MELODY = [
- [[0,76,3],[4,79,2],[7,81,4],[12,84,2],[14,83,2]],
- [[0,81,3],[3,77,2],[7,76,3],[11,72,2],[14,74,2]],
- [[0,76,2],[3,79,2],[6,84,4],[11,86,2],[14,88,2]],
- [[0,86,3],[4,83,2],[7,81,4],[12,79,2],[14,74,2]],
- [[0,81,3],[4,84,2],[7,88,4],[12,91,2],[14,88,2]],
- [[0,89,3],[3,84,2],[7,81,4],[12,84,2],[14,86,2]],
- [[0,88,3],[4,91,2],[7,86,2],[10,84,3],[14,79,2]],
- [[0,83,3],[4,81,2],[7,79,3],[11,74,2],[14,76,2]]
-];
+// Turbo Thrill soundtrack with synthesized engine and arcade effects.
+const TRACK_URL=new URL('../assets/turbo-thrill.mp3',import.meta.url);
 
 export class ArcadeAudio {
  constructor(){
   this.muted=false;
-  this.step=0;
-  this.next=0;
  }
+ createTrack(){
+  if(!this.track){
+   this.track=new Audio(TRACK_URL.href);
+   this.track.loop=true;
+   this.track.preload='auto';
+   this.track.volume=.34;
+   this.track.muted=this.muted;
+  }
+  return this.track;
+ }
+
  async unlock(){
+  const track=this.createTrack();
   if(!this.ctx){
-   const Audio=window.AudioContext||window.webkitAudioContext;
-   if(!Audio)return;
-   const ctx=this.ctx=new Audio();
+   const AudioContext=window.AudioContext||window.webkitAudioContext;
+   if(!AudioContext)return;
+   const ctx=this.ctx=new AudioContext();
    this.bus=ctx.createGain();
    this.bus.gain.value=this.muted?0:.82;
    const mix=ctx.createDynamicsCompressor();
    mix.threshold.value=-12;
    this.bus.connect(mix).connect(ctx.destination);
-   this.music=ctx.createGain();
-   this.music.connect(this.bus);
+   ctx.createMediaElementSource(track).connect(this.bus);
 
    this.noiseBuffer=ctx.createBuffer(1,ctx.sampleRate*.6,ctx.sampleRate);
    const noise=this.noiseBuffer.getChannelData(0);
@@ -60,12 +50,23 @@ export class ArcadeAudio {
  }
 
  resetTrack(){
-  this.step=0;
-  this.next=this.ctx?.currentTime||0;
+  if(this.track)this.track.currentTime=0;
+ }
+
+ async setMusic(active){
+  if(!active){
+   this.track?.pause();
+   return;
+  }
+  const track=this.createTrack();
+  if(track.paused){
+   try{await track.play()}catch{}
+  }
  }
 
  mute(muted){
   this.muted=muted;
+  if(this.track)this.track.muted=muted;
   if(this.ctx)this.bus.gain.setTargetAtTime(muted?0:.82,this.ctx.currentTime,.03);
  }
 
@@ -129,71 +130,11 @@ export class ArcadeAudio {
   });
  }
 
- beat(time,index,boost){
-  const bar=Math.floor(index/16)%16;
-  const beat=index%16;
-  const {bass,chord}=PROGRESSION[bar%4];
-  const music=this.music;
-  const tone=(f,d,v,type,off=0,end=f,cutoff=0,attack=.005)=>
-   this.tone(f,d,v,type,time+off,end,cutoff,music,attack);
-
-  // Four on the floor with a gated snare, open offbeat hats, and fills.
-  if(beat%4===0){
-   tone(153,.19,.41,'sine',0,39);
-   this.noise(time,.028,.13,'highpass',1600,music);
-  }
-  if(beat===4||beat===12||(bar%4===3&&beat>=13)){
-   const volume=beat===4||beat===12?.29:.14;
-   this.noise(time,.145,volume,'bandpass',1700,music);
-   this.noise(time+.014,.105,volume*.65,'highpass',3100,music);
-   tone(182,.084,volume*.54,'triangle',0,118);
-  }
-  const open=beat%4===2;
-  this.noise(time+(beat%2?STEP*.09:0),open?.119:.034,open?.12:.055,'highpass',6850,music);
-
-  const bassNote=hz(bass+BASS[beat]);
-  tone(bassNote,.095,beat%4===0?.10:.18,'sawtooth',0,bassNote,boost>0?1350:775);
-  if(beat%2===1)tone(hz(bass-12),.095,.10,'sine');
-  if(beat===0||beat===8){
-   for(const note of chord){
-    const freq=hz(note);
-    tone(freq,STEP*7.7,.052,'sawtooth',.022,freq,820,.035);
-   }
-  }
-
-  const arpNote=chord[[0,2,1,3,2,1,3,2][beat%8]]+12;
-  if(beat%2===1||bar%8>=4||boost>0){
-   const freq=hz(arpNote);
-   tone(freq,.125,boost>0?.081:.052,'square',0,freq,2100);
-  }
-  const phrase=MELODY[bar%8];
-  for(const [position,note,length] of phrase){
-   if(position!==beat)continue;
-   const freq=hz(note);
-   tone(freq,STEP*length,.122,'sawtooth',0,freq,3400);
-   tone(freq*1.003,STEP*length*.86,.048,'square',0,freq*1.003,2600);
-   tone(freq,STEP*length*.72,.029,'triangle',STEP*3);
-  }
-  if(bar%4===3&&beat===15)this.noise(time,.16,.20,'highpass',4800,music);
- }
-
  tick(active,speed,boost,paused=false){
   if(!this.ctx||this.ctx.state!=='running')return;
   const time=this.ctx.currentTime;
   this.engine.frequency.setTargetAtTime(32+speed*76,time,.04);
   this.filter.frequency.setTargetAtTime(90+speed*290+boost*35,time,.04);
   this.motor.gain.setTargetAtTime(active&&!paused?.032+speed*.043:0,time,.08);
-  const playing=active&&!paused&&!this.muted;
-  this.music.gain.setTargetAtTime(playing?1:0,time,.025);
-  if(!playing){
-   this.next=time+.03;
-   return;
-  }
-  if(this.next<time)this.next=time+.018;
-  while(this.next<time+.10){
-   this.beat(this.next,this.step,boost);
-   this.step++;
-   this.next+=STEP;
-  }
  }
 }
