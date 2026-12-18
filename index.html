@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#160819"><title>Cherry Farari · C4 Cherry Cola</title><link rel="stylesheet" href="arcade.css"></head>
+<body>
+<main id="cabinet" aria-label="Cherry Farari arcade cabinet">
+<header><div class="mark"><b>C4</b><span>ENERGY<br>CHERRY COLA</span></div><span class="plate">FARARI SYSTEM <b>01</b> <i></i> EST. 1989</span></header>
+<section id="screen" aria-label="Game screen">
+<canvas id="game" width="640" height="360" aria-label="Cherry Farari race"></canvas>
+<div id="crt" aria-hidden="true"></div>
+<div id="overlay"></div>
+<div id="touch" aria-label="Touch controls"><div><button data-hold="left" aria-label="Steer left">◀</button><button data-hold="right" aria-label="Steer right">▶</button></div><div><button data-hold="brake">BRAKE</button><button data-hold="gas">GAS</button></div></div>
+</section>
+<footer><span class="keys"><kbd>↑</kbd> GAS &nbsp; <kbd>↓</kbd> BRAKE &nbsp; <kbd>←</kbd><kbd>→</kbd> STEER</span><div><button id="pause" title="Pause or resume (P)" hidden>PAUSE</button><button id="mute" title="Toggle sound (M)" aria-pressed="false">SOUND ON</button><button id="tube" title="Toggle scanlines (C)" aria-pressed="false">CRT OFF</button><button id="full" title="Toggle fullscreen (F)">⛶ <span>FULLSCREEN</span></button></div></footer><p class="rotate-tip">Turn your phone sideways for a larger playfield.</p>
+</main><script type="module" src="src/game.js"></script>
+</body></html>

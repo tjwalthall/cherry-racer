@@ -1,0 +1,65 @@
+# CHERRY FARARI
+
+A 1989-style arcade racer for C4 Cherry Cola. Drive a continuous route from the coast to the neon city before the 1:52 timer runs out. The four stages share one stretch of pseudo-3D road, with their own art, terrain, traffic density and scenery.
+
+## Play locally
+
+From this folder, run:
+
+```sh
+python3 -m http.server 8000 --bind 127.0.0.1
+```
+
+Open [localhost:8000](http://127.0.0.1:8000). Use an HTTP server rather than opening the HTML file directly, because the game loads JavaScript modules. There is no build step, package install, external font, or network dependency in the game.
+
+| Action | Keyboard | USB gamepad with standard mapping |
+| --- | --- | --- |
+| Steer | Left/Right or A/D | Left stick or D-pad |
+| Accelerate | Up or W | A/Cross, right trigger, or D-pad Up |
+| Brake | Down or S | B/Circle, left trigger, or D-pad Down |
+| Start / confirm / race again | Enter or Space | Start |
+| Pause / resume | P, Escape, or Enter | Start or Select |
+| Fullscreen / sound / CRT | F / M / C | Use footer controls |
+
+On touch devices, use the on-screen controls in landscape. During initials entry, type a three-letter tag, or use left/right to select a slot and up/down to change its letter. Press Enter or Start to save. The five best scores are stored locally in the browser on that device and origin. Use the same URL and browser profile to keep them between sessions.
+
+Cherries are worth 100 points times the current multiplier; every third consecutive pickup raises it, up to ×8. Missing a cherry keeps the chain going, but collisions reset it. Passing cars earns 60 points, and fast close passes add 230 times the current multiplier. Cherry Cola cans add 300 points and trigger 3.75 seconds of turbo. During turbo, smashing through a traffic car blasts it off the road and adds 500 points times your multiplier. Finishing earns 2,400 points plus 65 points for each second left. The canyon sometimes has a rider on the road. Give that horse room.
+
+## Publish to GitHub Pages
+
+Create a repository with the contents of this folder at its root. In the repository's Pages settings, deploy from the root of the default branch. All assets and modules use relative paths so the same files work at a project URL such as `/cherry-farari/`. Nothing in the game requires a backend.
+
+## Raspberry Pi arcade setup
+
+Copy this folder to the Pi and run the same localhost server from it. In the graphical session, open the URL in Chromium. For cabinet use, start Chromium with `--kiosk http://127.0.0.1:8000`. The browser executable may be named `chromium` or `chromium-browser` depending on the OS image. Keep its normal persistent profile if you want scores to survive a reboot.
+
+- A USB arcade encoder in **keyboard mode** can map joystick left/right to arrow keys, gas to Up, brake to Down, Start to Enter and pause to P. Use separate gas and brake buttons for comfortable driving.
+- With a **gamepad encoder**, make sure its buttons and axes match `GAMEPAD` in [src/config.js](src/config.js). Nonstandard encoders may emit different button numbers; change that table or use keyboard mode.
+- Some browser configurations require an initial keyboard, mouse, or touch gesture before audio plays, even if Start works on the controller. Have a wired Start key or accessible touch/mouse input available during setup.
+- Use the 640 × 360 game at a 16:9 output resolution. For 4:3 cabinets, the game centers and letterboxes instead of stretching. Start with CRT off and confirm smooth play on your Pi before enabling it.
+
+Physical Pi, encoder, display and speaker testing remains to be done on the final cabinet.
+
+## Artwork and audio handoff
+
+The generated title illustration is [assets/title.jpg](assets/title.jpg). The supplied transparent [Cherry Cola render](assets/cherry-cola-render.png) is sampled into the pixel pickup and roadside billboard. The billboard uses the supplied campaign art as a reference for its black grid, gold type, and racing stripes. The in-game cherry sprite is drawn from the supplied reference. Other Canvas art comes from original sprite and panorama shapes. To drop in a sprite, place a transparent PNG in `assets/` and set its relative `src` (remove `crop` when supplying a ready-to-use frame or sheet) in `ASSETS` in [src/config.js](src/config.js). The source image must contain tightly packed equal-sized frames in a single horizontal row. Frame sizes below are width × height. Keep each subject centered horizontally, with contact at the bottom of the frame. Use transparent backgrounds and hard pixel edges.
+
+| Manifest key | Frame size | Frames and orientation |
+| --- | ---: | --- |
+| player | 112 × 54 | 3: rear view steering left, straight, steering right |
+| traffic | 72 × 38 | 4: rear view, four paint variants |
+| cherry | 32 × 34 | 1: front facing, pair of cherries; bobbing is rendered separately |
+| can | 27 × 43 | 1: upright, front facing, Cherry Cola only |
+| horse | 70 × 85 | 2: rear view of rider and horse, neutral then kick |
+| billboard | 164 × 92 | 1: face and posts; “A CLASSIC WITH A NEW KICK.” and Cherry Cola can |
+| palm | 77 × 128 | 1: upright with trunk at ground |
+| cactus | 59 × 100 | 1: upright with base at ground |
+| orchard | 91 × 105 | 1: cherry tree |
+| lamp | 46 × 119 | 1: neon street lamp |
+| finish | 164 × 40 | 1: checkered overhead banner |
+
+[art.js](src/art.js) builds the placeholder sprites and backdrops. Replace `landscape()` with images sized 640 × 200 for the opaque sky and 768 × 100 for the transparent far/near panoramas. The panoramas repeat horizontally so their edges must tile. Provide both dusk and night city versions. The title image is a 16:9 illustration with space on the left for live title text.
+
+[road.js](src/road.js) controls track profiles, scenery spacing, traffic and pickup spawns. [game.js](src/game.js) implements driving, collision, points, timer, HUD and interfaces. [audio.js](src/audio.js) is an independent Web Audio module with an original 140 BPM synthwave score and synthesized sound effects; keep `unlock`, `mute`, `tick` and `effect` as the adapter interface when substituting licensed audio. The player car and can are prototype artwork. The optional pit-crew intro is not part of this build.
+
+Title image generated with the built-in image tool. See [the prompt](assets/title-prompt.txt).
