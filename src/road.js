@@ -19,15 +19,15 @@ for(let i=0;i<FINISH/SEG+DRAW+20;i++){
  route.push({z,k,curve,y});
 }
 // Repeat the same campaign on clear shoulders, including the start and midpoint.
-const billboards=[.008,.069,.144,.218,.29,.365,.442,.5,.574,.65,.725,.80,.875,.95].map((fraction,index)=>{
+const billboards=[.008,.069,.144,.218,.29,.365,.442,.5,.574,.65,.725,.80,.896,.95].map((fraction,index)=>{
  const z=Math.round(FINISH*fraction/SEG)*SEG;
  const approach=route[Math.round((z-4200)/SEG)].curve;
  const side=index===0?1:Math.abs(approach)>.15?-Math.sign(approach):(index%2?-1:1);
  return {z,x:side*1.21,type:'billboard',size:3950};
 });
 
-// Give the player a longer look as they overtake the jeep near halfway.
-const jeepStart={z:FINISH*.495,x:.57,base:.57,type:'commandoJeep',size:1450,v:6750,phase:1.8};
+// The cameo enters from behind when the player reaches the midpoint.
+const jeepStart={z:FINISH*.495,x:0,type:'commandoJeep',size:1220,state:'waiting',frame:0};
 
 function addShoulderProp(z,x,type,size){
  // Keep roadside scenery out of the sightline to each sign.
@@ -106,7 +106,7 @@ export function newWorld(seed){
  const b=rng(seed);
  const traffic=cars.map(o=>({...o,base:o.x,z:o.z+b()*3600}));
  if(b()<.32){const x=laneFor(b());traffic.push({z:FINISH*.32+b()*21000,x,base:x,type:'horse',size:600,v:1950,phase:0})}
- const commandoJeep={...jeepStart,driving:false,spotted:false};
+ const commandoJeep={...jeepStart};
  return {commandoJeep,props:[...props,...raceBillboards(b)],pickups:pickups.map(o=>({...o})),traffic:[...traffic,commandoJeep,...rampTraffic.map(car=>({...car}))].sort((l,r)=>l.z-r.z)};
 }
 const laneFor=r=>[-.55,0,.55][Math.min(2,Math.floor(r*3))];
@@ -152,11 +152,12 @@ export function drawRoad(g,s){
    const landing=r.z>=ramp.landing&&r.z<ramp.landing+2700;
    if(gap){
     // The missing road spans the full lane width. The colored rails stay on the edges.
-    quad(g,band?'#180f2a':'#20122e',p,q,1.2);
-    quad(g,'#533255',p,q,.026,-1.10);
-    quad(g,'#533255',p,q,.026,1.10);
+    quad(g,'#2e1c3b',p,q,1.2);
+    quad(g,band?'#160f25':'#1a112b',p,q,.97);
+    quad(g,'#684365',p,q,.018,-1.10);
+    quad(g,'#684365',p,q,.018,1.10);
    }else{
-    quad(g,launch||landing?'#ff9b68':pink[band],p,q,1.08);
+    quad(g,landing?'#6be6d7':launch?'#ff9b68':pink[band],p,q,1.08);
     quad(g,z.edge,p,q,1.012);
     quad(g,launch?(band?'#593452':'#4e2948'):darken[band],p,q,.982);
     if(r.k===3){quad(g,'#ac71a1',p,q,.013,-.954);quad(g,'#ac71a1',p,q,.013,.954)}
@@ -164,8 +165,8 @@ export function drawRoad(g,s){
     if(launch&&Math.floor((r.z-ramp.start)/SEG)%12<2){
      for(let j=0;j<8;j++)if(j%2===band)quad(g,'#ffca73',p,q,1/8,(j+.5)/4-1);
     }
-    if(r.z>=ramp.lip-360&&r.z<ramp.lip||landing&&r.z<ramp.landing+360){
-     quad(g,'#ff9b5f',p,q,1);
+    if((r.z>=ramp.lip-360&&r.z<ramp.lip)||(landing&&r.z<ramp.landing+360)){
+     quad(g,landing?'#8ff2e1':'#ff9b5f',p,q,1);
      for(let j=0;j<10;j++)if(j%2===0)quad(g,'#31162c',p,q,.1,(j+.5)/5-1);
     }
    }
@@ -175,19 +176,19 @@ export function drawRoad(g,s){
   clip=Math.min(clip,Math.round(q.y));
  }
  const far=s.pos+SEG*(DRAW-1);
- const visible=[...s.world.props.filter(o=>o.z>s.pos+350&&o.z<far),...s.world.pickups.filter(o=>!o.dead&&o.z>s.pos+430&&o.z<far),...s.world.traffic.filter(o=>!o.dead&&o.z>s.pos+400&&o.z<far)].sort((a,b)=>b.z-a.z);
+ const visible=[...s.world.props.filter(o=>o.z>s.pos+350&&o.z<far),...s.world.pickups.filter(o=>!o.dead&&o.z>s.pos+430&&o.z<far),...s.world.traffic.filter(o=>!o.dead&&o.state!=='waiting'&&o.z>s.pos+400&&o.z<far)].sort((a,b)=>b.z-a.z);
  for(const o of visible){
   const i=Math.floor((o.z-base.z)/SEG), p=points[i],q=points[i+1];if(!q)continue;
   const t=(o.z-base.z-i*SEG)/SEG, d=o.z-s.pos,scale=DEPTH/d;
   const px=W/2+scale*(lerp((p.x-W/2)/p.scale,(q.x-W/2)/q.scale,t)+o.x*ROAD*W/2);
   let py=H*.45+scale*(cy-heightAt(o.z))*H/2;
   let w=Math.min(720,o.size*scale*W/2);
-  const frame=o.type==='horse'?Number(Math.sin(s.elapsed*16)>.2||s.kick>0):o.frame||0, im=art[o.type][frame],h=w*im.height/im.width;
+  const frame=o.type==='horse'?Number(Math.sin(s.elapsed*16)>.2||s.kick>0):o.frame||0, im=art[o.type][frame]||art[o.type][0],h=w*im.height/im.width;
   if(o.type==='cherry'||o.type==='can'){py-=h*(.24+.12*Math.sin(s.elapsed*7+o.z*.002));g.globalAlpha=.88+.12*Math.sin(s.elapsed*7+o.z*.002)}
   if(o.type==='finish')py-=w*.23;
   if(o.airborne)py-=scale*H/2*(200+1750*jumpArc(o.z));
   const wreck=o.wreck;
-  if(wreck?.ramp)py+=scale*H/2*Math.min(2300,Math.pow(wreck.age,1.5)*1700);
+  if(wreck?.ramp)py+=scale*H/2*Math.min(1650,Math.pow(wreck.age,1.5)*1500);
   else if(wreck)py-=Math.sin(Math.min(1,wreck.age/.8)*Math.PI)*w*.58;
   const spriteClip=wreck?.ramp?H:p.clip;
   if(w>=2&&px+w*.65>0&&px-w*.65<W&&py-h<spriteClip){
@@ -206,9 +207,14 @@ export function drawRoad(g,s){
     poly(g,'#fff3a9',-fire*.12,0,0,-fire*.26,fire*.13,0,0,h*.12);
    }else{
     if(o.type==='commandoJeep'){
-     poly(g,'#22162370',px-w*.51,py-w*.025,px-w*.35,py-w*.07,px+w*.35,py-w*.07,px+w*.49,py,px+w*.33,py+w*.035,px-w*.38,py+w*.035);
+     const shadowWidth=w*[.63,.89,1][o.frame];
+     poly(g,'#22162370',px-shadowWidth*.51,py-w*.025,px-shadowWidth*.35,py-w*.07,px+shadowWidth*.35,py-w*.07,px+shadowWidth*.49,py,px+shadowWidth*.33,py+w*.035,px-shadowWidth*.38,py+w*.035);
     }
-    g.drawImage(im,sx,sy,w,Math.round(h));
+    if(o.type==='commandoJeep'&&o.frame>0&&o.side>0){
+     g.translate(sx+w,sy);
+     g.scale(-1,1);
+     g.drawImage(im,0,0,w,Math.round(h));
+    }else g.drawImage(im,sx,sy,w,Math.round(h));
    }
    g.restore();
   }

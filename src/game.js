@@ -1,4 +1,4 @@
-import {W,H,PLAYER_Z,MAX,TOP_SPEED,TURBO,TIME,FINISH,GAMEPAD,ZONES,clamp,lerp} from './config.js';
+import {W,H,PLAYER_Z,MAX,TOP_SPEED,TURBO,TIME,FINISH,NIGHT_JUMP,jumpProgress,jumpArc,GAMEPAD,ZONES,clamp,lerp} from './config.js';
 import {art,poly} from './art.js';
 import {drawRoad,newWorld,zoneAt,segment} from './road.js';
 import {ArcadeAudio} from './audio.js';
@@ -13,7 +13,7 @@ let muted=!!read('mute',false),crt=!!read('crt',false),mode='title',s,previous=0
 let flashReduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 function settings(){audio.mute(muted);$('mute').textContent=muted?'SOUND OFF':'SOUND ON';$('mute').setAttribute('aria-pressed',muted);$('tube').textContent=crt?'CRT ON':'CRT OFF';$('tube').setAttribute('aria-pressed',crt);screen.classList.toggle('crt',crt)}
 settings();
-function fresh(seed){return {pos:0,x:0,v:0,vx:0,elapsed:0,left:TIME,score:0,combo:0,best:0,count:0,boost:0,hit:0,kick:0,pan:0,zone:0,ann:0,fx:[],banner:0,msg:'',world:newWorld(seed),countdown:3.35,go:0,turn:0,throttleRun:0,skid:0,slide:0,smoke:[],smokeIn:0,curveWarning:false}}
+function fresh(seed){return {pos:0,x:0,v:0,vx:0,elapsed:0,left:TIME,score:0,combo:0,best:0,count:0,boost:0,hit:0,kick:0,pan:0,zone:0,ann:0,fx:[],banner:0,msg:'',world:newWorld(seed),countdown:3.35,go:0,turn:0,jump:null,jumpCleared:false,throttleRun:0,skid:0,slide:0,smoke:[],smokeIn:0,curveWarning:false}}
 const rank=()=>board[0]?.score||0, num=(v,n=7)=>String(Math.floor(v)).padStart(n,'0');
 const ranking=()=>'<table aria-label="Local high scores"><thead><tr><th>RANK</th><th>TAG</th><th>SCORE</th></tr></thead><tbody>'+Array.from({length:5},(_,i)=>'<tr><td>0'+(i+1)+'</td><td>'+(board[i]?.name??'---')+'</td><td>'+num(board[i]?.score??0)+'</td></tr>').join('')+'</tbody></table>';
 function action(name,fn){overlay.querySelector('[data-action="'+name+'"]')?.addEventListener('click',fn)}
@@ -173,6 +173,93 @@ function drawTireSmoke(){
  g.globalAlpha=1;
 }
 
+function updateCommandoJeep(dt,previousPlayerZ,playerZ){
+ const jeep=s.world.commandoJeep;
+ if(jeep.dead||jeep.wreck)return;
+ if(jeep.state==='waiting'){
+  if(playerZ<jeep.z||s.v<MAX*.38)return;
+  jeep.state='overtake';
+  jeep.side=s.x>.02?-1:1;
+  jeep.x=jeep.side*.80;
+  jeep.z=playerZ-3300;
+  shout('WHOA! CANMADOS!!');
+ }
+
+ if(jeep.state==='overtake'){
+  // Overtake on the clearer side before committing to a fixed crossing.
+  jeep.z+=Math.max(TURBO+1200,s.v+5200)*dt;
+  const cutSpeed=clamp(s.v*.40,1900,5500);
+  const lead=clamp((s.v-cutSpeed)*.50+140,1300,4400);
+  if(jeep.z-playerZ<lead)return;
+  jeep.state='cut';
+  jeep.cutAge=0;
+  jeep.cutSpeed=cutSpeed;
+  jeep.cutX=clamp(s.x,-.71,.71);
+  return;
+ }
+
+ const before=jeep.z-previousPlayerZ;
+ jeep.cutAge+=dt;
+ jeep.z+=jeep.cutSpeed*dt;
+ jeep.frame=jeep.cutAge<.11?0:jeep.cutAge<.29?1:2;
+ const crossing=.50;
+ const exitTime=1.20;
+ if(jeep.cutAge<crossing){
+  const t=clamp(jeep.cutAge/crossing,0,1);
+  jeep.x=lerp(jeep.side*.80,jeep.cutX,t*t*(3-2*t));
+ }else{
+  const t=clamp((jeep.cutAge-crossing)/(exitTime-crossing),0,1);
+  jeep.x=lerp(jeep.cutX,-jeep.side*2.85,t*(2-t));
+ }
+ const gap=jeep.z-playerZ;
+ const overlapsDepth=Math.min(before,gap)<255&&Math.max(before,gap)>-215;
+ if(!jeep.crashed&&!s.jump&&overlapsDepth&&Math.abs(jeep.x-s.x)<.43){
+  if(s.boost>0)blastTraffic(jeep,gap);
+  else{
+   jeep.crashed=true;
+   crash(false);
+  }
+ }
+ if(jeep.cutAge>=exitTime&&!jeep.wreck)jeep.dead=true;
+}
+
+function launchJump(){
+ const clears=s.boost>0&&s.v>=NIGHT_JUMP.minimumSpeed&&Math.abs(s.x)<1.04;
+ s.jump={clears,speed:Math.max(s.v,MAX*.68)};
+ s.vx*=.4;
+ s.slide=0;
+ shout(clears?'CHERRY SKYWAY!':'NEED C4 BOOST!');
+ audio.effect(clears?'boost':'skid');
+}
+
+function resetMissedJump(){
+ const ramp=NIGHT_JUMP;
+ s.jump=null;
+ s.pos=ramp.retry-PLAYER_Z;
+ s.x=0;
+ s.v=MAX*.50;
+ s.vx=0;
+ s.throttleRun=0;
+ s.boost=0;
+ s.combo=0;
+ s.hit=.6;
+ s.kick=0;
+ s.left=Math.max(0,s.left-2.5);
+ for(const pickup of s.world.pickups){
+  if(pickup.rampGate)pickup.dead=false;
+ }
+ for(const car of s.world.traffic){
+  if(!car.rampDecoy)continue;
+  car.z=car.startZ;
+  car.x=car.base;
+  car.wreck=null;
+  car.crashed=car.passed=car.dead=false;
+ }
+ shout('MISSED THE JUMP — GRAB C4!');
+ audio.effect('blast');
+ spark(carX(),carY()-4,30,['#ffed9f','#ffa15f','#ff526d','#a1617d'],150);
+}
+
 function update(dt,c){
  if(mode==='title'){
   s.elapsed+=dt;s.pos=(s.pos+dt*3200)%92000;s.x=.23*Math.sin(s.elapsed*.49);s.turn=Math.sin(s.elapsed*.7)*.32;s.pan+=dt*10;return;
@@ -192,6 +279,7 @@ function update(dt,c){
   if(s.countdown<=0){setMode('race');s.go=1;s.ann=2.5;audio.effect('go')}return;
  }
  s.go-=dt;s.left-=dt;s.banner-=dt;s.ann-=dt;s.hit-=dt;s.boost-=dt;s.kick-=dt;s.skid-=dt;
+ const ramp=NIGHT_JUMP;
  const old=s.pos+PLAYER_Z, off=Math.abs(s.x)>1.04;
  const powered=s.boost>0;
  const pct=s.v/MAX;
@@ -219,57 +307,86 @@ function update(dt,c){
  const shoulderDrag=off&&s.v>MAX*.39?7200:0;
  s.v=clamp(s.v+(accel-shoulderDrag-s.slide*350)*dt,0,TURBO);
  if(s.hit>.6)s.v=Math.max(0,s.v-350*dt);
+ if(s.jump){
+  // Takeoff speed carries the car. A little steering is available for the cherry arc.
+  s.v=s.jump.speed;
+  s.x=clamp(s.x,-.97,.97);
+ }
  s.pos+=s.v*dt;s.pan+=(curve*19*pct+s.turn*2)*dt;
  const now=s.pos+PLAYER_Z;
+ if(old<ramp.lip&&now>=ramp.lip&&!s.jumpCleared)launchJump();
+ if(s.jump&&!s.jump.clears&&now>=lerp(ramp.lip,ramp.landing,.53)){
+  resetMissedJump();
+  if(s.left<=0)end(false);
+  return;
+ }
  const zone=zoneAt(now);if(zone!==s.zone){s.zone=zone;s.ann=2.7}
  const upcoming=Math.max(
   Math.abs(segment(now).curve),
   Math.abs(segment(now+s.v*.25).curve),
   Math.abs(segment(now+s.v*.52).curve)
  );
- s.curveWarning=!powered&&upcoming*speedRisk>.60;
+ s.curveWarning=!s.jump&&!powered&&upcoming*speedRisk>.60;
  const onShoulder=Math.abs(s.x)>1.04;
- updateTireSmoke(dt,onShoulder);
- if((onShoulder||s.slide>.23)&&s.v>MAX*.28&&s.skid<0&&s.kick<=0){
+ if(s.jump)s.smoke=[];
+ else updateTireSmoke(dt,onShoulder);
+ if(!s.jump&&(onShoulder||s.slide>.23)&&s.v>MAX*.28&&s.skid<0&&s.kick<=0){
   s.skid=.28;
   audio.effect('skid');
  }
  for(const o of s.world.pickups){
-  if(o.dead||o.z<old-120||o.z>now+115||Math.abs(o.x-s.x)>.24)continue;o.dead=true;
+  if(o.dead||o.z<old-120||o.z>now+115||Math.abs(o.x-s.x)>(o.airborne?.32:.24))continue;
+  if(o.airborne&&!s.jump?.clears)continue;
+  o.dead=true;
+  if(o.rampGate){
+   for(const gate of s.world.pickups)if(gate.rampGate)gate.dead=true;
+  }
   if(o.type==='can'){s.v=Math.max(s.v,MAX*1.10);s.boost=3.75;s.score+=300;audio.effect('boost');shout('CHERRY OVERDRIVE!');spark(carX(),carY(),34,['#ffeb9c','#ff385f','#fb83dd'],148)}
-  else{s.combo++;s.count++;s.best=Math.max(s.best,mult());s.score+=100*mult();audio.effect(s.combo%3===0?'combo':'cherry',mult());if(s.combo%3===0)shout('CHERRY FEVER!');spark(carX(),carY(),9,['#ff4769','#ffe29d','#fff5d8'])}
+  else{s.combo++;s.count++;s.best=Math.max(s.best,mult());s.score+=100*mult();audio.effect(s.combo%3===0?'combo':'cherry',mult());if(s.combo%3===0&&!s.jump)shout('CHERRY FEVER!');spark(carX(),carY()-(s.jump?104*jumpArc(now):0),9,['#ff4769','#ffe29d','#fff5d8'])}
  }
  for(const o of s.world.traffic){
-  if(o.dead)continue;
+  if(o.dead||(o.type==='commandoJeep'&&!o.wreck))continue;
   if(o.wreck){
    const wreck=o.wreck;
    wreck.age+=dt;
+   if(wreck.ramp){
+    if(wreck.age-dt<.30&&wreck.age>=.30&&Math.abs(o.z-now)<15500)audio.effect('blast');
+    o.x+=wreck.direction*.13*dt;
+    o.z=Math.min(ramp.landing-1500,o.z+wreck.carry*Math.max(.04,.88-wreck.age*.60)*dt);
+    o.dead=wreck.age>=3.5;
+    continue;
+   }
    o.x+=wreck.direction*(3.4-wreck.age*1.3)*dt;
    o.z+=wreck.carry*Math.max(.2,.92-wreck.age*.65)*dt;
    o.dead=wreck.age>=1.05;
    continue;
   }
   if(o.passed&&o.z<old-3000)continue;
+  if(o.rampDecoy&&now<ramp.lip-17800)continue;
   const prev=o.z;
-  if(o.type==='commandoJeep'){
-   if(o.z-now<13000)o.driving=true;
-   if(!o.driving)continue;
-  }
   o.z+=o.v*dt;
   if(o.type!=='horse')o.x=o.base+Math.sin(s.elapsed*.66+o.phase)*(.045+zone*.025);
+  if(prev<ramp.lip&&o.z>=ramp.lip){
+   o.crashed=o.passed=true;
+   o.wreck={age:0,direction:o.x<0?-1:1,carry:o.v,ramp:true};
+   continue;
+  }
   const gap=Math.abs(s.x-o.x), dz=o.z-now;
-  if(!o.crashed&&(s.hit<=0||s.boost>0)&&dz>(o.type==='horse'?-80:-210)&&dz<(o.type==='horse'?540:240)&&gap<(o.type==='horse'?.26:.29)&&s.v>o.v+180){
+  if(!s.jump&&!o.crashed&&(s.hit<=0||s.boost>0)&&dz>(o.type==='horse'?-80:-210)&&dz<(o.type==='horse'?540:240)&&gap<(o.type==='horse'?.26:.29)&&s.v>o.v+180){
    if(s.boost>0&&o.type!=='horse')blastTraffic(o,dz);
    else{o.crashed=true;crash(o.type==='horse')}
   }
   if(!o.passed&&prev>=old&&o.z<now){o.passed=true;if(!o.crashed){s.score+=60;if(gap>=.29&&gap<.49&&pct>.48){s.score+=230*mult();shout('CHERRY CLOSE!');audio.effect('near')}}}
  }
- const jeep=s.world.commandoJeep;
- const jeepGap=jeep.z-now;
- if(!jeep.spotted&&jeepGap>=0&&jeepGap<6100){
-  jeep.spotted=true;
-  shout('WHOA! CANMADOS!!');
+ if(s.jump?.clears&&now>=ramp.landing){
+  s.jump=null;
+  s.jumpCleared=true;
+  s.score+=1200;
+  shout('JUMP CLEARED! +1200');
+  audio.effect('combo',mult());
+  spark(carX(),carY()+28,22,['#fff2ab','#ffab73','#ff6798'],128);
  }
+ updateCommandoJeep(dt,old,now);
  if(now>=FINISH)end(true);else if(s.left<=0){s.left=0;end(false)}
 }
 function text(msg,x,y,size=13,color='#ffead3',align='left'){
@@ -278,10 +395,17 @@ function text(msg,x,y,size=13,color='#ffead3',align='left'){
 function car(){
  const z=s.pos/100, cx=carX(), turbo=s.boost>0;
  let cy=carY()+Math.sin(z*1.26)*(s.v/MAX)*1.6;
+ let pitch=0;
+ if(s.jump){
+  const t=jumpProgress(s.pos+PLAYER_Z);
+  const lift=s.jump.clears?104*Math.sin(Math.PI*t):36*Math.sin(Math.PI*t/.53)-135*(t/.53)**3;
+  cy-=lift;
+  pitch=s.jump.clears?.17*(.5-t):-.27*t/.53;
+ }
  if(s.kick>0)cy-=Math.sin(Math.PI*clamp(s.kick/1.2,0,1))*83;
  if(mode==='title'){cy-=9}
  const contact=carY()+39;
- poly(g,'#150d2399',cx-68,contact-2,cx-56,contact-7,cx+56,contact-7,cx+68,contact-2,cx+57,contact+3,cx-57,contact+3);
+ if(!s.jump)poly(g,'#150d2399',cx-68,contact-2,cx-56,contact-7,cx+56,contact-7,cx+68,contact-2,cx+57,contact+3,cx-57,contact+3);
  if(turbo){
   for(let i=0;i<16;i++){
    const phase=((s.elapsed*(1.15+i%3*.37)+i*.183)%1), side=i%2?1:-1,x=W/2+side*(89+phase*(W*.51)+i%4*12),y=H*.47+phase*(H*.57)+i%4*3;
@@ -293,7 +417,7 @@ function car(){
  }
  g.save();g.translate(Math.round(cx),Math.round(cy));
  const r=s.kick>0?(1-s.kick/1.2)*Math.PI*2:(s.hit>0?Math.sin(s.elapsed*41)*.043:s.turn*.033+clamp(s.vx,-1.5,1.5)*s.slide*.075);
- if(r)g.rotate(r);
+ if(r||pitch)g.rotate(r+pitch);
  const im=art.player[0];
  g.transform(1,0,-s.turn*.115,1,0,0);
  if(s.hit>0&&!flashReduce&&Math.floor(s.elapsed*18)%3===0)g.globalAlpha=.65;
@@ -336,7 +460,12 @@ function hud(){
   const cue=Math.abs(s.x)>1.04?'OFF ROAD':drifting?'DRIFTING':'LIFT OR BRAKE';
   text(cue,548,105,10,drifting?'#ffe59e':'#ffad8c','center');
  }
- if(s.ann>0){g.fillStyle='#180d25d9';g.fillRect(16,61,191,32);text('STAGE 0'+(s.zone+1),24,73,9,'#ffc287');text(ZONES[s.zone].name,24,88,15,'#fff0cd')}
+ const rampDistance=NIGHT_JUMP.lip-(s.pos+PLAYER_Z);
+ if(mode==='race'&&!s.jump&&rampDistance>=0&&rampDistance<24700){
+  g.fillStyle='#290f2de8';g.fillRect(16,61,206,34);
+  text('NIGHTFALL JUMP',24,75,12,'#ffe0ac');
+  text(s.boost>0?'BOOST READY · STAY ON ROAD':'GRAB CHERRY COLA TO CLEAR',24,89,10,s.boost>0?'#8eeeda':'#ffc088');
+ }else if(s.ann>0){g.fillStyle='#180d25d9';g.fillRect(16,61,191,32);text('STAGE 0'+(s.zone+1),24,73,9,'#ffc287');text(ZONES[s.zone].name,24,88,15,'#fff0cd')}
  if(s.boost>0){g.fillStyle='#210c24df';g.fillRect(237,309,166,26);text('C4 TURBO',320,320,10,'#ffe49e','center');g.fillStyle='#ff587e';g.fillRect(246,325,148*s.boost/3.75,3)}
  if(s.banner>0)text(s.msg,320,235,19,'#ffdc98','center');
  if(mode==='count'||s.go>0){text(mode==='count'?Math.max(1,Math.ceil(s.countdown-.35)):'GO!',320,190,63,mode==='count'?'#fff0b6':'#ff648a','center');if(mode==='count')text('GET READY',320,214,14,'#ff9ab2','center')}

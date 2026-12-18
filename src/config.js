@@ -27,7 +27,7 @@ export const ASSETS={
  traffic:{src:null,width:72,height:38,frames:4},
  cherry:{src:null,width:32,height:34,frames:1},
  can:{src:'assets/cherry-cola-render.png',crop:[42,33,436,816],width:27,height:43,frames:1},
- commandoJeep:{src:'assets/canmandos-jeep.png',width:192,height:192,frames:1},
+ commandoJeep:{src:'assets/canmandos-jeep-turn.png',width:138,height:118,frames:3},
  horse:{src:null,width:70,height:85,frames:2},
  billboard:{src:null,width:164,height:92,frames:BILLBOARD_LINES.length*2},
  palm:{src:null,width:77,height:128,frames:1},
