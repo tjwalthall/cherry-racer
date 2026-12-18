@@ -1,4 +1,4 @@
-import {ASSETS,ZONES,rng} from './config.js';
+import {ASSETS,BILLBOARD_LINES,ZONES,rng} from './config.js';
 export const poly=(g,c,...p)=>{g.fillStyle=c;g.beginPath();g.moveTo(Math.round(p[0]),Math.round(p[1]));for(let i=2;i<p.length;i+=2)g.lineTo(Math.round(p[i]),Math.round(p[i+1]));g.fill()};
 function sheet(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c}
 function sprite(key,frame){
@@ -26,7 +26,15 @@ function sprite(key,frame){
   r(4,4,19,35,red);r(4,8,4,28,light);r(20,8,3,27,'#76133f');r(4,4,19,4,'#fff3d3');r(8,5,9,1,'#92617b');r(4,37,19,3,'#ffb4ab');
   p(gold,3,14,23,10,23,23,4,29);g.font='italic bold 12px monospace';g.fillStyle=ink;g.fillText('C4',5,22);g.font='bold 4px monospace';g.fillStyle='#fff4d3';g.fillText('CHERRY',6,31);g.fillText('COLA',8,35);
  }else if(key==='billboard'){
-  r(21,53,8,39,'#493647');r(133,53,8,39,'#493647');r(23,55,2,33,'#a58b74');r(135,55,2,33,'#a58b74');r(0,2,164,65,'#241228');r(2,4,160,61,'#ffca5d');r(5,7,154,55,'#1e1421');
+  const rightShoulder=frame%2===1;
+  const pole=rightShoulder?140:15;
+  const direction=rightShoulder?-1:1;
+  // Only the outer end has a ground support. The inner end cantilevers over the lane.
+  r(pole-6,88,13,4,'#342534');
+  r(pole-4,53,9,37,'#493647');
+  r(pole-2,55,2,34,'#a58b74');
+  p('#493647',pole,77,pole+direction*30,64,pole+direction*23,64,pole,72);
+  r(0,2,164,65,'#241228');r(2,4,160,61,'#ffca5d');r(5,7,154,55,'#1e1421');
   for(let i=7;i<158;i+=9)r(i,7,1,55,'#3a2d2c');for(let i=10;i<61;i+=8)r(5,i,154,1,'#3a2d2c');
   p('#a62439',5,49,70,48,133,35,159,25,159,33,137,43,68,57,5,58);
   p('#ffe071',5,48,71,47,133,34,159,23,159,27,133,38,70,52,5,53);
@@ -34,8 +42,18 @@ function sprite(key,frame){
   r(112,8,44,52,'#251724');g.imageSmoothingEnabled=false;
   g.drawImage(art.can?.[0]||sprite('can',0),120,8,29,51);
   g.font='italic bold 15px monospace';g.fillStyle='#ffd249';g.fillText('C4',10,22);g.font='bold 7px monospace';g.fillText('CHERRY COLA',32,21);
-  g.font='bold 10px monospace';g.fillStyle='#9b3042';g.fillText('A CLASSIC WITH',11,36);g.fillText('A NEW KICK.',11,46);
-  g.fillStyle='#fff0b5';g.fillText('A CLASSIC WITH',10,35);g.fillText('A NEW KICK.',10,45);
+  r(7,24,105,36,'#211421');
+  const lines=BILLBOARD_LINES[Math.floor(frame/2)];
+  const longest=Math.max(...lines.map(line=>line.length));
+  g.font='bold '+(longest>13?11:12)+'px monospace';
+  const firstLine=46-(lines.length-1)*5;
+  lines.forEach((line,index)=>{
+   const y=firstLine+index*11;
+   g.fillStyle='#8b3840';
+   g.fillText(line,11,y+1);
+   g.fillStyle='#fff0b5';
+   g.fillText(line,10,y);
+  });
  }else if(key==='palm'){
   p('#563d43',40,128,31,128,32,105,38,78,43,42,39,32,49,32,50,51,45,79,41,104);p('#d49966',33,125,35,103,41,76,46,48,47,36,49,47,44,78,39,106,38,127);
   for(let i=0;i<6;i++)r(36+i,107-i*11,6,2,'#966447');
@@ -82,7 +100,9 @@ for(const [k,a] of Object.entries(ASSETS)){
    ctx.drawImage(img,...box,0,0,a.width,a.height);
    return c;
   });
-  if(k==='can'&&!ASSETS.billboard.src)art.billboard=[sprite('billboard',0)];
+  if(k==='can'&&!ASSETS.billboard.src){
+   art.billboard=art.billboard.map((_,frame)=>sprite('billboard',frame));
+  }
  };
  img.src=a.src;
 }

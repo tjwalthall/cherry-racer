@@ -1,4 +1,4 @@
-import {W,H,SEG,ROAD,CAM,DEPTH,PLAYER_Z,DRAW,FINISH,ZONES,rng,lerp,clamp} from './config.js';
+import {W,H,SEG,ROAD,CAM,DEPTH,PLAYER_Z,DRAW,FINISH,ZONES,BILLBOARD_LINES,rng,lerp,clamp} from './config.js';
 import {art,landscape,poly} from './art.js';
 export const zoneAt=z=>clamp(Math.floor(z/(FINISH/4)),0,3);
 const layouts=ZONES.map((_,i)=>landscape(i)), night=landscape(3,true);
@@ -12,12 +12,26 @@ for(let i=0;i<FINISH/SEG+DRAW+20;i++){
  const y=entry*(950*Math.sin(i/89)+550*Math.sin(i/43)+320*Math.sin(i/22));
  route.push({z,k,curve,y});
 }
+// Repeat the same campaign on clear shoulders, including the start and midpoint.
+const billboards=[.008,.069,.144,.218,.29,.365,.442,.5,.574,.65,.725,.80,.875,.95].map((fraction,index)=>{
+ const z=Math.round(FINISH*fraction/SEG)*SEG;
+ const approach=route[Math.round((z-4200)/SEG)].curve;
+ const side=index===0?1:Math.abs(approach)>.15?-Math.sign(approach):(index%2?-1:1);
+ return {z,x:side*1.21,type:'billboard',size:3950};
+});
+
+function addShoulderProp(z,x,type,size){
+ // Keep trees, cacti and lamps out of the driver's sightline to each sign.
+ const blocksSign=billboards.some(sign=>Math.sign(sign.x)===Math.sign(x)&&z>sign.z-8300&&z<sign.z+1700);
+ if(!blocksSign)props.push({z,x,type,size});
+}
+
 for(let i=8;i<FINISH/SEG-6;i++){
  const z=i*SEG,k=zoneAt(z),a1=a(),a2=a();
- if(i%129===12)props.push({z,x:i%2?1.49:-1.49,type:'billboard', size:3150});
- else if(i%(k===3?11:9)===0){
-  props.push({z,x:(i%2?1:-1)*(1.25+a1*.46),type:ZONES[k].prop,size:[1600,1150,1850,850][k]});
-  if(a2>.26)props.push({z,x:(i%2?-1:1)*(1.33+a2*.55),type:ZONES[k].prop,size:[1550,1050,1650,850][k]});
+ if(i%(k===3?11:9)===0){
+  const side=i%2?1:-1;
+  addShoulderProp(z,side*(1.25+a1*.46),ZONES[k].prop,[1600,1150,1850,850][k]);
+  if(a2>.26)addShoulderProp(z,-side*(1.33+a2*.55),ZONES[k].prop,[1550,1050,1650,850][k]);
  }
 }
 props.push({z:FINISH,x:0,type:'finish',size:3760});
@@ -32,11 +46,34 @@ for(let z=14400;z<FINISH-16000;){
  cars.push({z,x:lane(),type:'traffic',frame:a()*4|0,size:870,v:2850+a()*2750+k*160,phase:a()*6.28});
  z+=8100+a()*11600-k*1050;
 }
+function raceBillboards(random){
+ const allLines=BILLBOARD_LINES.map((_,index)=>index);
+ let deck=[];
+ let previous=-1;
+ return billboards.map(sign=>{
+  if(deck.length===0){
+   deck=allLines.slice();
+   for(let i=deck.length-1;i>0;i--){
+    const j=Math.floor(random()*(i+1));
+    [deck[i],deck[j]]=[deck[j],deck[i]];
+   }
+   // A new shuffle should not repeat the sign the driver just passed.
+   const last=deck.length-1;
+   if(deck[last]===previous){
+    const swap=Math.floor(random()*last);
+    [deck[last],deck[swap]]=[deck[swap],deck[last]];
+   }
+  }
+  previous=deck.pop();
+  return {...sign,frame:previous*2+Number(sign.x>0)};
+ });
+}
+
 export function newWorld(seed){
  const b=rng(seed);
  const traffic=cars.map(o=>({...o,base:o.x,z:o.z+b()*3600}));
  if(b()<.32){const x=laneFor(b());traffic.push({z:FINISH*.32+b()*21000,x,base:x,type:'horse',size:600,v:1950,phase:0})}
- return {props,pickups:pickups.map(o=>({...o})),traffic:traffic.sort((l,r)=>l.z-r.z)};
+ return {props:[...props,...raceBillboards(b)],pickups:pickups.map(o=>({...o})),traffic:traffic.sort((l,r)=>l.z-r.z)};
 }
 const laneFor=r=>[-.55,0,.55][Math.min(2,Math.floor(r*3))];
 export const segment=z=>route[clamp(Math.floor(z/SEG),0,route.length-1)];

@@ -51,7 +51,7 @@ The generated title illustration is [assets/title.jpg](assets/title.jpg). The su
 | cherry | 32 × 34 | 1: front facing, pair of cherries; bobbing is rendered separately |
 | can | 27 × 43 | 1: upright, front facing, Cherry Cola only |
 | horse | 70 × 85 | 2: rear view of rider and horse, neutral then kick |
-| billboard | 164 × 92 | 1: face and posts; “A CLASSIC WITH A NEW KICK.” and Cherry Cola can |
+| billboard | 164 × 92 | 14: one pair per slogan in `BILLBOARD_LINES`, with the left-shoulder pole first and right-shoulder pole second |
 | palm | 77 × 128 | 1: upright with trunk at ground |
 | cactus | 59 × 100 | 1: upright with base at ground |
 | orchard | 91 × 105 | 1: cherry tree |

@@ -6,13 +6,23 @@ export const ZONES=[
  {name:'CHERRY HILLS',sky:['#397cc4','#ffe1a6'],land:['#4b8662','#579765'],far:'#6c89ad',near:'#466e7d',edge:'#e7e5aa',prop:'orchard',curve:1.08},
  {name:'CHERRY CITY',sky:['#28184e','#f87d90'],land:['#302444','#3b2a4c'],far:'#713f70',near:'#452d61',edge:'#d997de',prop:'lamp',curve:1.16}
 ];
+export const BILLBOARD_LINES=[
+ ['CLASSIC FLAVOR','WITH A NEW KICK'],
+ ['ENERGY WITH A','CHERRY ON TOP'],
+ ['CHERRY PICKED','FLAVOR STRAIGHT','FROM THE ‘80S'],
+ ['LET’S GET','FIZZICAL'],
+ ['CHERRY','CHERRY GOOD'],
+ ['BODACIOUS','CHERRY FLAVOR'],
+ ['CHERRY COLA','TO THE MAX']
+];
+
 export const ASSETS={
  player:{src:null,width:112,height:54,frames:3},
  traffic:{src:null,width:72,height:38,frames:4},
  cherry:{src:null,width:32,height:34,frames:1},
  can:{src:'assets/cherry-cola-render.png',crop:[42,33,436,816],width:27,height:43,frames:1},
  horse:{src:null,width:70,height:85,frames:2},
- billboard:{src:null,width:164,height:92,frames:1},
+ billboard:{src:null,width:164,height:92,frames:BILLBOARD_LINES.length*2},
  palm:{src:null,width:77,height:128,frames:1},
  cactus:{src:null,width:59,height:100,frames:1},
  orchard:{src:null,width:91,height:105,frames:1},
