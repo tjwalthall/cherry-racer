@@ -1,4 +1,4 @@
-# CHERRY FARARI
+# CHERRY RACER
 
 A 1989-style arcade racer for C4 Cherry Cola. Drive a continuous route from the coast to the neon city before the 1:52 timer runs out. The four stages share one stretch of pseudo-3D road, with their own art, terrain, traffic density and scenery.
 
@@ -33,7 +33,7 @@ Near halfway, the Canmandos overtake you, ease off briefly, then cut across the 
 
 ## Publish to GitHub Pages
 
-Create a repository with the contents of this folder at its root. In the repository's Pages settings, deploy from the root of the default branch. All assets and modules use relative paths so the same files work at a project URL such as `/cherry-farari/`. Nothing in the game requires a backend.
+Create a repository with the contents of this folder at its root. In the repository's Pages settings, deploy from the root of the default branch. All assets and modules use relative paths so the same files work at a project URL such as `/cherry-racer/`. Nothing in the game requires a backend.
 
 ## Raspberry Pi arcade setup
 

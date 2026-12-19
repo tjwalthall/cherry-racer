@@ -4,7 +4,9 @@ import {drawRoad,newWorld,zoneAt,segment} from './road.js';
 import {ArcadeAudio} from './audio.js';
 const $=id=>document.getElementById(id),canvas=$('game'),g=canvas.getContext('2d',{alpha:false}),overlay=$('overlay'),screen=$('screen'),cabinet=$('cabinet');
 g.imageSmoothingEnabled=false;
-const audio=new ArcadeAudio(), key=new Set(), held=new Map(), store='cherry-farari-v1';
+const audio=new ArcadeAudio(), key=new Set(), held=new Map();
+// Keep the original storage key so existing scores and preferences survive the rename.
+const store='cherry-farari-v1';
 function read(name,fallback){try{return JSON.parse(localStorage.getItem(store+name))??fallback}catch{return fallback}}
 function save(name,value){try{localStorage.setItem(store+name,JSON.stringify(value))}catch{}}
 let board=read('scores',[]);if(!Array.isArray(board))board=[];
@@ -27,7 +29,7 @@ async function playTitleMusic(){
 function title(){
  audio.resetTrack();
  setMode('title');s=fresh(5);
- overlay.innerHTML='<div class="title"><div class="eyebrow">C4 CHERRY COLA PRESENTS</div><h1>CHERRY <span>FARARI</span></h1><p>Classic flavor with a new kick</p><button class="cta" data-action="start">Let&#39;s Roll <span aria-hidden="true">▶</span></button><button class="music-enable" data-action="music" hidden>ENABLE MUSIC</button><small>ENTER / START &nbsp; · &nbsp; TOP SCORE '+num(rank())+'</small><div class="title-rail"><span>01 COAST</span><span>02 CANYON</span><span>03 HILLS</span><span>04 CITY</span></div></div>';
+ overlay.innerHTML='<div class="title"><div class="eyebrow">C4 CHERRY COLA PRESENTS</div><h1>CHERRY <span>RACER</span></h1><p>Classic flavor with a new kick</p><button class="cta" data-action="start">Let&#39;s Roll <span aria-hidden="true">▶</span></button><button class="music-enable" data-action="music" hidden>ENABLE MUSIC</button><small>ENTER / START &nbsp; · &nbsp; TOP SCORE '+num(rank())+'</small><div class="title-rail"><span>01 COAST</span><span>02 CANYON</span><span>03 HILLS</span><span>04 CITY</span></div></div>';
  action('start',start);
  playTitleMusic();
 }
