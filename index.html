@@ -3,12 +3,25 @@
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#160819"><title>Cherry Racer · C4 Cherry Cola</title><link rel="stylesheet" href="arcade.css"></head>
 <body>
 <main id="cabinet" aria-label="Cherry Racer arcade cabinet">
+<aside class="rotate-tip" aria-label="Phone orientation">
+<p><strong>Rotate for the best view.</strong> Turn your phone sideways for more room to steer.</p>
+<button id="keep-portrait" type="button">Keep playing in portrait</button>
+</aside>
 <section id="screen" aria-label="Game screen">
 <canvas id="game" width="640" height="360" aria-label="Cherry Racer race"></canvas>
 <div id="crt" aria-hidden="true"></div>
 <div id="overlay"></div>
-<div id="touch" aria-label="Touch controls"><div><button data-hold="left" aria-label="Steer left">◀</button><button data-hold="right" aria-label="Steer right">▶</button></div><div><button data-hold="brake">BRAKE</button><button data-hold="gas">GAS</button></div></div>
+<div id="touch" aria-label="Touch controls">
+<div class="touch-group" role="group" aria-label="Steering">
+<button type="button" data-hold="left" aria-label="Steer left">◀</button>
+<button type="button" data-hold="right" aria-label="Steer right">▶</button>
+</div>
+<div class="touch-group" role="group" aria-label="Pedals">
+<button type="button" data-hold="brake">BRAKE</button>
+<button type="button" data-hold="gas">GAS</button>
+</div>
+</div>
 </section>
-<footer><span class="keys"><kbd>↑</kbd> GAS &nbsp; <kbd>↓</kbd> BRAKE &nbsp; <kbd>←</kbd><kbd>→</kbd> STEER</span><div><button id="pause" title="Pause or resume (P)" hidden>PAUSE</button><button id="mute" title="Toggle sound (M)" aria-pressed="false">SOUND ON</button><button id="tube" title="Toggle scanlines (C)" aria-pressed="false">CRT OFF</button><button id="full" title="Toggle fullscreen (F)">⛶ <span>FULLSCREEN</span></button></div></footer><p class="rotate-tip">Turn your phone sideways for a larger playfield.</p>
+<footer><span class="keys"><kbd>↑</kbd> GAS &nbsp; <kbd>↓</kbd> BRAKE &nbsp; <kbd>←</kbd><kbd>→</kbd> STEER</span><div><button id="pause" title="Pause or resume (P)" hidden>PAUSE</button><button id="mute" title="Toggle sound (M)" aria-pressed="false">SOUND ON</button><button id="tube" title="Toggle scanlines (C)" aria-pressed="false">CRT OFF</button><button id="full" title="Toggle fullscreen (F)">⛶ <span>FULLSCREEN</span></button></div></footer>
 </main><script type="module" src="src/game.js"></script>
 </body></html>

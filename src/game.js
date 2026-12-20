@@ -4,6 +4,9 @@ import {drawRoad,newWorld,zoneAt,segment} from './road.js';
 import {ArcadeAudio} from './audio.js';
 const $=id=>document.getElementById(id),canvas=$('game'),g=canvas.getContext('2d',{alpha:false}),overlay=$('overlay'),screen=$('screen'),cabinet=$('cabinet');
 g.imageSmoothingEnabled=false;
+const arcadeMode=new URLSearchParams(location.search).get('arcade')==='1';
+cabinet.classList.toggle('arcade-mode',arcadeMode);
+$('keep-portrait').onclick=()=>{cabinet.querySelector('.rotate-tip').hidden=true};
 const audio=new ArcadeAudio(), key=new Set(), held=new Map();
 // Keep the original storage key so existing scores and preferences survive the rename.
 const store='cherry-farari-v1';
@@ -19,7 +22,7 @@ function fresh(seed){return {pos:0,x:0,v:0,vx:0,elapsed:0,left:TIME,score:0,comb
 const rank=()=>board[0]?.score||0, num=(v,n=7)=>String(Math.floor(v)).padStart(n,'0');
 const ranking=()=>'<table aria-label="Local high scores"><thead><tr><th>RANK</th><th>TAG</th><th>SCORE</th></tr></thead><tbody>'+Array.from({length:5},(_,i)=>'<tr><td>0'+(i+1)+'</td><td>'+(board[i]?.name??'---')+'</td><td>'+num(board[i]?.score??0)+'</td></tr>').join('')+'</tbody></table>';
 function action(name,fn){overlay.querySelector('[data-action="'+name+'"]')?.addEventListener('click',fn)}
-function setMode(m){mode=m;if(m!=='title')audio.setMusic(m==='count'||m==='race');screen.classList.toggle('playing',m==='race');$('pause').hidden=!['count','race','pause'].includes(m);$('pause').textContent=m==='pause'?'RESUME':'PAUSE';held.clear()}
+function setMode(m){mode=m;if(m!=='title')audio.setMusic(m==='count'||m==='race');screen.classList.toggle('playing',m==='race');$('pause').hidden=!['count','race','pause'].includes(m);$('pause').textContent=m==='pause'?'RESUME':'PAUSE';clearTouch()}
 async function playTitleMusic(){
  if(mode!=='title')return;
  await audio.setMusic(true);
@@ -83,12 +86,46 @@ window.addEventListener('keydown',e=>{
  if(c==='KeyM')$('mute').click();if(c==='KeyC')$('tube').click();if(c==='KeyF')fullscreen();if(c==='KeyR'&&mode==='result'&&!result.qualified)start();
 });
 window.addEventListener('keyup',e=>{if(bindings[e.code])key.delete(bindings[e.code])});
-function lost(){key.clear();held.clear();if(mode==='race'||mode==='count')pause()}
+function lost(){key.clear();clearTouch();if(mode==='race'||mode==='count')pause()}
 window.addEventListener('blur',lost);document.addEventListener('visibilitychange',()=>{if(document.hidden)lost()});
-document.querySelectorAll('[data-hold]').forEach(el=>{
- el.addEventListener('pointerdown',e=>{el.setPointerCapture(e.pointerId);held.set(e.pointerId,el.dataset.hold)});
- ['pointerup','pointercancel','lostpointercapture'].forEach(t=>el.addEventListener(t,e=>held.delete(e.pointerId)));
-});
+const touchButtons=[...document.querySelectorAll('[data-hold]')];
+function showTouchState(){
+ const active=new Set(held.values());
+ for(const button of touchButtons)button.toggleAttribute('data-active',active.has(button.dataset.hold));
+}
+function clearTouch(){
+ held.clear();
+ showTouchState();
+}
+if(!arcadeMode){
+ for(const group of document.querySelectorAll('.touch-group')){
+  const buttons=[...group.querySelectorAll('[data-hold]')];
+  function updatePointer(event){
+   if(mode!=='race'||!held.has(event.pointerId))return;
+   const button=buttons.find(button=>{
+    const rect=button.getBoundingClientRect();
+    return event.clientX>=rect.left&&event.clientX<=rect.right&&event.clientY>=rect.top&&event.clientY<=rect.bottom;
+   });
+   held.set(event.pointerId,button?.dataset.hold);
+   showTouchState();
+  }
+  group.addEventListener('pointerdown',event=>{
+   if(mode!=='race'||event.pointerType==='mouse')return;
+   event.preventDefault();
+   group.setPointerCapture(event.pointerId);
+   held.set(event.pointerId,undefined);
+   updatePointer(event);
+  });
+  group.addEventListener('pointermove',updatePointer);
+  for(const type of ['pointerup','pointercancel','lostpointercapture']){
+   group.addEventListener(type,event=>{
+    held.delete(event.pointerId);
+    showTouchState();
+   });
+  }
+ }
+ matchMedia('(orientation: portrait)').addEventListener('change',clearTouch);
+}
 $('mute').onclick=()=>{audio.unlock();muted=!muted;save('mute',muted);settings()};
 $('tube').onclick=()=>{crt=!crt;save('crt',crt);settings()};
 async function fullscreen(){

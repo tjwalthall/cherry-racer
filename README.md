@@ -21,7 +21,7 @@ Open [localhost:8000](http://127.0.0.1:8000). Use an HTTP server rather than ope
 | Pause / resume | P, Escape, or Enter | Start or Select |
 | Fullscreen / sound / CRT | F / M / C | Use footer controls |
 
-On touch devices, use the on-screen controls in landscape. During initials entry, type a three-letter tag, or use left/right to select a slot and up/down to change its letter. Press Enter or Start to save. The five best scores are stored locally in the browser on that device and origin. Use the same URL and browser profile to keep them between sessions.
+On phones, rotate to landscape for the best view. Slide your left thumb between the steering buttons and use your right thumb to hold Gas or Brake. Release Gas to coast. The rotate prompt can be dismissed to play in portrait. During initials entry, type a three-letter tag, or use left/right to select a slot and up/down to change its letter. Press Enter or Start to save. The five best scores are stored locally in the browser on that device and origin. Use the same URL and browser profile to keep them between sessions.
 
 Holding the throttle down builds toward a higher top speed. At the top end, tight bends can push the car wide. Lift off or tap the brake before the curve, then get back on the gas as the road opens up. Watch for the corner cue and tire smoke. C4 turbo adds grip while the boost lasts, and the shoulder scrubs speed quickly.
 
@@ -37,7 +37,7 @@ Create a repository with the contents of this folder at its root. In the reposit
 
 ## Raspberry Pi arcade setup
 
-Copy this folder to the Pi and run the same localhost server from it. In the graphical session, open the URL in Chromium. For cabinet use, start Chromium with `--kiosk http://127.0.0.1:8000`. The browser executable may be named `chromium` or `chromium-browser` depending on the OS image. Keep its normal persistent profile if you want scores to survive a reboot.
+Copy this folder to the Pi and run the same localhost server from it. In the graphical session, open the URL in Chromium. For cabinet use, start Chromium with `--kiosk http://127.0.0.1:8000/?arcade=1`. The browser executable may be named `chromium` or `chromium-browser` depending on the OS image. Keep its normal persistent profile if you want scores to survive a reboot.
 
 - A USB arcade encoder in **keyboard mode** can map joystick left/right to arrow keys, gas to Up, brake to Down, Start to Enter and pause to P. Use separate gas and brake buttons for comfortable driving.
 - With a **gamepad encoder**, make sure its buttons and axes match `GAMEPAD` in [src/config.js](src/config.js). Nonstandard encoders may emit different button numbers; change that table or use keyboard mode.
