@@ -27,6 +27,8 @@ Holding the throttle down builds toward a higher top speed. At the top end, tigh
 
 Cherries are worth 100 points times the current multiplier; every third consecutive pickup raises it, up to ×8. Missing a cherry keeps the chain going, but collisions reset it. Passing cars earns 60 points, and fast close passes add 230 times the current multiplier. Cherry Cola cans add 300 points and trigger 3.75 seconds of turbo. During turbo, smashing through a traffic car blasts it off the road and adds 500 points times your multiplier. Finishing earns 2,400 points plus 65 points for each second left. The canyon sometimes has a rider on the road. Give that horse room.
 
+The first hit damages the car and gives you a brief grace period. A C4 Cherry Cola pickup repairs the damage and activates turbo. A second hit while damaged causes a rollover and Game Over. Press R or choose Race Again on the crash screen for a short restart countdown.
+
 The Nightfall Jump spans a broken stretch of road in Cherry City. Grab one of the three Cherry Cola cans on the approach and keep your speed over the lip. Steer through the airborne cherry trail and land for a 1,200-point bonus. Without the jump, the lower road scrubs speed and still takes you to the finish. Clear the jump to post a leaderboard score.
 
 Near halfway, the Canmandos overtake you, ease off briefly, then cut across the lane. Brake or steer clear, or hit them while C4 turbo is active.
@@ -52,6 +54,7 @@ The generated title illustration is [assets/title.jpg](assets/title.jpg). The su
 
 | Manifest key | Frame size | Frames and orientation |
 | --- | ---: | --- |
+| playerRoll | 144 × 136 | 4: tipped, on its side, upside down, wrecked upright |
 | player | 132 × 68 | 1: rear view. Steering motion is applied by the renderer |
 | traffic | 72 × 38 | 4: rear view, four paint variants |
 | cherry | 32 × 34 | 1: front facing, pair of cherries; bobbing is rendered separately |

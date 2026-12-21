@@ -24,6 +24,7 @@ export const BILLBOARD_LINES=[
 ];
 
 export const ASSETS={
+ playerRoll:{src:'assets/player-rollover.png',width:144,height:136,frames:4},
  player:{src:'assets/player-testarossa.png',width:132,height:68,frames:1},
  traffic:{src:null,width:72,height:38,frames:4},
  cherry:{src:null,width:32,height:34,frames:1},
