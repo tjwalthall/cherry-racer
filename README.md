@@ -27,7 +27,7 @@ Holding the throttle down builds toward a higher top speed. At the top end, tigh
 
 Cherries are worth 100 points times the current multiplier; every third consecutive pickup raises it, up to ×8. Missing a cherry keeps the chain going, but collisions reset it. Passing cars earns 60 points, and fast close passes add 230 times the current multiplier. Cherry Cola cans add 300 points and trigger 3.75 seconds of turbo. During turbo, smashing through a traffic car blasts it off the road and adds 500 points times your multiplier. Finishing earns 2,400 points plus 65 points for each second left. The canyon sometimes has a rider on the road. Give that horse room.
 
-The first hit damages the car and gives you a brief grace period. A C4 Cherry Cola pickup repairs the damage and activates turbo. A second hit while damaged causes a rollover and Game Over. Press R or choose Race Again on the crash screen for a short restart countdown.
+The first hit damages the car and gives you a brief grace period. A C4 Cherry Cola pickup repairs the damage and activates turbo. A second hit while damaged causes a rollover and Game Over. The horse and Canmandos can wreck your car in one hit unless C4 turbo is active. Press R or choose Race Again on the crash screen for a short restart countdown.
 
 The Nightfall Jump spans a broken stretch of road in Cherry City. Grab one of the three Cherry Cola cans on the approach and keep your speed over the lip. Steer through the airborne cherry trail and land for a 1,200-point bonus. Without the jump, the lower road scrubs speed and still takes you to the finish. Clear the jump to post a leaderboard score.
 
@@ -60,7 +60,7 @@ The generated title illustration is [assets/title.jpg](assets/title.jpg). The su
 | cherry | 32 × 34 | 1: front facing, pair of cherries; bobbing is rendered separately |
 | can | 27 × 43 | 1: upright, front facing, Cherry Cola only |
 | commandoJeep | 138 × 118 | 3: straight rear, rear three-quarter, and side view facing right |
-| horse | 70 × 85 | 2: rear view of rider and horse, neutral then kick |
+| horse | 76 × 84 | 4: left stride, suspension, right stride, double kick |
 | billboard | 164 × 92 | 14: one pair per slogan in `BILLBOARD_LINES`, with the left-shoulder pole first and right-shoulder pole second |
 | palm | 77 × 128 | 1: upright with trunk at ground |
 | cactus | 59 × 100 | 1: upright with base at ground |

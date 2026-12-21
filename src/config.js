@@ -30,7 +30,7 @@ export const ASSETS={
  cherry:{src:null,width:32,height:34,frames:1},
  can:{src:'assets/cherry-cola-render.png',crop:[42,33,436,816],width:27,height:43,frames:1},
  commandoJeep:{src:'assets/canmandos-jeep-turn.png',width:138,height:118,frames:3},
- horse:{src:null,width:70,height:85,frames:2},
+ horse:{src:'assets/horse-gallop.png',width:76,height:84,frames:4},
  billboard:{src:null,width:164,height:92,frames:BILLBOARD_LINES.length*2},
  palm:{src:null,width:77,height:128,frames:1},
  cactus:{src:null,width:59,height:100,frames:1},

@@ -24,7 +24,7 @@ const ROLL_SPARKS=['#fff2ad','#ffcc62','#ff883f','#df4b55'];
 let flashReduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 function settings(){audio.mute(muted);$('mute').textContent=muted?'SOUND OFF':'SOUND ON';$('mute').setAttribute('aria-pressed',muted);$('tube').textContent=crt?'CRT ON':'CRT OFF';$('tube').setAttribute('aria-pressed',crt);screen.classList.toggle('crt',crt)}
 settings();
-function fresh(seed){return {pos:0,x:0,v:0,vx:0,elapsed:0,left:TIME,score:0,combo:0,best:0,count:0,boost:0,hit:0,kick:0,damaged:false,rollover:null,pan:0,zone:0,ann:0,fx:[],banner:0,msg:'',world:newWorld(seed),countdown:3.35,go:0,turn:0,jump:null,jumpCleared:false,throttleRun:0,skid:0,slide:0,smoke:[],smokeIn:0,curveWarning:false}}
+function fresh(seed){return {pos:0,x:0,v:0,vx:0,elapsed:0,left:TIME,score:0,combo:0,best:0,count:0,boost:0,hit:0,damaged:false,rollover:null,pan:0,zone:0,ann:0,fx:[],banner:0,msg:'',world:newWorld(seed),countdown:3.35,go:0,turn:0,jump:null,jumpCleared:false,throttleRun:0,skid:0,slide:0,smoke:[],smokeIn:0,curveWarning:false}}
 const rank=()=>board[0]?.score||0, num=(v,n=7)=>String(Math.floor(v)).padStart(n,'0');
 const ranking=()=>'<table aria-label="Local high scores"><thead><tr><th>RANK</th><th>TAG</th><th>SCORE</th></tr></thead><tbody>'+Array.from({length:5},(_,i)=>'<tr><td>0'+(i+1)+'</td><td>'+(board[i]?.name??'---')+'</td><td>'+num(board[i]?.score??0)+'</td></tr>').join('')+'</tbody></table>';
 function action(name,fn){overlay.querySelector('[data-action="'+name+'"]')?.addEventListener('click',fn)}
@@ -74,7 +74,11 @@ function scores(){
  (!s.jumpCleared?'<p>CLEAR NIGHTFALL JUMP TO POST A HIGH SCORE</p>':'')+
  (result.qualified?'<div>ENTER YOUR INITIALS</div><div class="initials"><input aria-label="Three-letter initials" autocomplete="off" autocapitalize="characters" maxlength="3" placeholder="AAA"><div id="slots"><button type="button" data-slot="0">A</button><button type="button" data-slot="1">A</button><button type="button" data-slot="2">A</button></div></div><p>TYPE OR USE ↑ ↓ TO CHANGE · ← → TO SELECT</p><button class="cta" data-action="save">SAVE SCORE</button>'+(result.reason==='crash'?' <button data-action="restart">RACE AGAIN</button>':''):ranking()+'<div class="actions"><button class="cta" data-action="restart">RACE AGAIN</button><button data-action="title">TITLE</button></div>')+'</div>';
  action('save',submit);action('restart',start);action('title',title);
- if(result.qualified){overlay.querySelectorAll('[data-slot]').forEach((el,i)=>el.addEventListener('click',()=>{cursor=i;changeLetter(1)}));refreshLetters()}
+ if(result.qualified){
+  overlay.querySelectorAll('[data-slot]').forEach((el,i)=>el.addEventListener('click',()=>{cursor=i;changeLetter(1)}));
+  refreshLetters();
+  if(!arcadeMode&&matchMedia('(pointer: fine)').matches)overlay.querySelector('input').focus({preventScroll:true});
+ }
 }
 function refreshLetters(){overlay.querySelectorAll('[data-slot]').forEach((el,i)=>{el.textContent=String.fromCharCode(65+letters[i]);el.setAttribute('aria-current',i===cursor);el.setAttribute('aria-label','Initial '+(i+1)+': '+el.textContent)})}
 function changeLetter(n){letters[cursor]=(26+letters[cursor]+n)%26;refreshLetters()}
@@ -96,6 +100,13 @@ window.addEventListener('click',playTitleMusic);
 window.addEventListener('keydown',e=>{
  if(!e.repeat)playTitleMusic();
  if(e.target instanceof HTMLInputElement){if(e.code==='Enter'){e.preventDefault();submit()}return}
+ if(mode==='result'&&result.qualified&&!arcadeMode&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&/^[a-z]$/i.test(e.key)){
+  const input=overlay.querySelector('input');
+  e.preventDefault();
+  if(!e.repeat&&input.value.length<3)input.value+=e.key.toUpperCase();
+  input.focus({preventScroll:true});
+  return;
+ }
  if((e.code==='Enter'||e.code==='Space')&&e.target instanceof HTMLButtonElement)return;
  const k=bindings[e.code],c=e.code;
  if(k||['Enter','Space','Escape','KeyP','KeyM','KeyC','KeyF','KeyR'].includes(c))e.preventDefault();
@@ -156,7 +167,8 @@ for(const eventName of ['contextmenu','selectstart','dragstart']){
 }
 function syncPlayView(){
  const active=document.fullscreenElement===cabinet||cabinet.classList.contains('play-view');
- $('exit-play-view').hidden=!active;
+ const exitButton=$('exit-play-view');
+ if(exitButton)exitButton.hidden=!active;
  $('full').setAttribute('aria-pressed',String(active));
 }
 async function enterPlayView(){
@@ -184,7 +196,7 @@ function fullscreen(){
  else enterPlayView();
 }
 $('full').onclick=fullscreen;
-$('exit-play-view').onclick=exitPlayView;
+$('exit-play-view')?.addEventListener('click',exitPlayView);
 $('pause').onclick=pause;
 $('full').hidden=!cabinet.requestFullscreen&&(!touchScreen.matches||arcadeMode);
 document.addEventListener('fullscreenchange',syncPlayView);
@@ -204,13 +216,13 @@ const carX=()=>W/2+s.turn*14;
 const carY=()=>H-53;
 function shout(str){s.msg=str;s.banner=1.65}
 const mult=()=>Math.min(8,1+Math.floor(s.combo/3));
-function crash(horse){
- if(s.hit>0||mode!=='race')return;
- if(s.damaged){
+function crash(fatal=false){
+ if(mode!=='race'||(!fatal&&s.hit>0))return;
+ if(fatal||s.damaged){
+  s.damaged=true;
   s.rollover={age:0,entrySpeed:s.v,nextSpark:ROLL_BOUNCE_END,direction:s.x>.05?-1:s.x<-.05?1:Math.sign(s.vx)||1};
   s.boost=0;
   s.combo=0;
-  s.kick=0;
   s.banner=0;
   setMode('rollover');
   audio.effect('hit');
@@ -218,8 +230,9 @@ function crash(horse){
   return;
  }
  s.damaged=true;
- s.v*=horse?.26:.57;s.combo=0;s.boost=0;s.hit=horse?1.75:1;s.left=Math.max(0,s.left-(horse?3:1.15));
- if(horse){s.kick=1.2;s.vx+=(s.x>0?-1:1)*1.2;shout('DOUBLE BARREL!');audio.effect('kick')}else{shout('CAR DAMAGED!');audio.effect('hit')}
+ s.v*=.57;s.combo=0;s.boost=0;s.hit=1;s.left=Math.max(0,s.left-1.15);
+ shout('CAR DAMAGED!');
+ audio.effect('hit');
  spark(carX(),carY()+15,22,['#fff0a7','#ff5574','#ffab64']);
 }
 function blastTraffic(car, distance){
@@ -243,7 +256,7 @@ function updateTireSmoke(dt,off){
   puff.y-=puff.rise*dt;
  }
  s.smoke=s.smoke.filter(puff=>puff.life>0);
- const scrubbing=s.kick<=0&&s.v>MAX*.28&&(s.slide>.12||off);
+ const scrubbing=s.v>MAX*.28&&(s.slide>.12||off);
  if(!scrubbing&&!s.damaged){
   s.smokeIn=0;
   return;
@@ -333,11 +346,11 @@ function updateCommandoJeep(dt,previousPlayerZ,playerZ){
  }
  const gap=jeep.z-playerZ;
  const overlapsDepth=Math.min(before,gap)<255&&Math.max(before,gap)>-215;
- if(!jeep.crashed&&!s.jump&&(s.hit<=0||s.boost>0)&&overlapsDepth&&Math.abs(jeep.x-s.x)<.43){
+ if(!jeep.crashed&&!s.jump&&overlapsDepth&&Math.abs(jeep.x-s.x)<.43){
   if(s.boost>0)blastTraffic(jeep,gap);
   else{
    jeep.crashed=true;
-   crash(false);
+   crash(true);
   }
  }
  if(jeep.cutAge>=exitTime&&!jeep.wreck)jeep.dead=true;
@@ -378,7 +391,7 @@ function update(dt,c){
   if(Math.ceil(s.countdown-.35)!==old&&s.countdown>.35)audio.effect('count');
   if(s.countdown<=0){setMode('race');s.go=1;s.ann=2.5;audio.effect('go')}return;
  }
- s.go-=dt;s.left-=dt;s.banner-=dt;s.ann-=dt;s.hit-=dt;s.boost-=dt;s.kick-=dt;s.skid-=dt;
+ s.go-=dt;s.left-=dt;s.banner-=dt;s.ann-=dt;s.hit-=dt;s.boost-=dt;s.skid-=dt;
  const ramp=NIGHT_JUMP;
  const old=s.pos+PLAYER_Z, off=Math.abs(s.x)>1.04;
  const powered=s.boost>0;
@@ -400,7 +413,7 @@ function update(dt,c){
  const outward=-curve*pct*pct*(powered?.16:.25)-Math.sign(curve)*cornerSlide*2.05;
  const response=lerp(12,5.6,s.slide);
  s.vx=lerp(s.vx,c.steer*steering+outward,1-Math.exp(-response*dt));
- s.x=clamp(s.x+s.vx*dt*(s.kick>0?.28:1),-1.68,1.68);
+ s.x=clamp(s.x+s.vx*dt,-1.68,1.68);
  const gasAcceleration=powered?5300:3820;
  const drive=c.gas||powered;
  const accel=c.brake?-11600:!drive?-2360:s.v>speedLimit?-2500:Math.min(gasAcceleration,(speedLimit-s.v)/dt);
@@ -426,7 +439,7 @@ function update(dt,c){
  const onShoulder=Math.abs(s.x)>1.04;
  if(s.jump)s.smoke=[];
  else updateTireSmoke(dt,onShoulder);
- if(!s.jump&&(onShoulder||s.slide>.23)&&s.v>MAX*.28&&s.skid<0&&s.kick<=0){
+ if(!s.jump&&(onShoulder||s.slide>.23)&&s.v>MAX*.28&&s.skid<0){
   s.skid=.28;
   audio.effect('skid');
  }
@@ -468,9 +481,21 @@ function update(dt,c){
    continue;
   }
   const gap=Math.abs(s.x-o.x), dz=o.z-now;
-  if(!s.jump&&!o.crashed&&(s.hit<=0||s.boost>0)&&dz>(o.type==='horse'?-80:-210)&&dz<(o.type==='horse'?540:240)&&gap<(o.type==='horse'?.26:.29)&&s.v>o.v+180){
-   if(s.boost>0&&o.type!=='horse')blastTraffic(o,dz);
-   else{o.crashed=true;crash(o.type==='horse');if(mode==='rollover')return}
+  if(!s.jump&&!o.crashed&&o.type==='horse'){
+   o.kicking=s.boost<=0&&dz>-80&&dz<1800&&gap<.34&&s.v>o.v+180;
+   if(o.kicking&&dz<540&&gap<.26){
+    o.crashed=true;
+    audio.effect('kick');
+    crash(true);
+    return;
+   }
+  }else if(!s.jump&&!o.crashed&&(s.hit<=0||s.boost>0)&&dz>-210&&dz<240&&gap<.29&&s.v>o.v+180){
+   if(s.boost>0)blastTraffic(o,dz);
+   else{
+    o.crashed=true;
+    crash();
+    if(mode==='rollover')return;
+   }
   }
   if(!o.passed&&prev>=old&&o.z<now){o.passed=true;if(!o.crashed){s.score+=60;if(gap>=.29&&gap<.49&&pct>.48){s.score+=230*mult();shout('CHERRY CLOSE!');audio.effect('near')}}}
  }
@@ -605,7 +630,6 @@ function car(){
   cy-=104*Math.sin(Math.PI*t);
   pitch=.17*(.5-t);
  }
- if(s.kick>0)cy-=Math.sin(Math.PI*clamp(s.kick/1.2,0,1))*83;
  if(mode==='title'){cy-=9}
  const contact=carY()+39;
  if(!s.jump?.clears)poly(g,'#150d2399',cx-68,contact-2,cx-56,contact-7,cx+56,contact-7,cx+68,contact-2,cx+57,contact+3,cx-57,contact+3);
@@ -619,7 +643,7 @@ function car(){
   g.globalAlpha=1;
  }
  g.save();g.translate(Math.round(cx),Math.round(cy));
- const r=s.kick>0?(1-s.kick/1.2)*Math.PI*2:(s.hit>0?Math.sin(s.elapsed*28)*(.045+.075*Math.min(1,s.hit)):s.turn*.033+clamp(s.vx,-1.5,1.5)*s.slide*.075);
+ const r=s.hit>0?Math.sin(s.elapsed*28)*(.045+.075*Math.min(1,s.hit)):s.turn*.033+clamp(s.vx,-1.5,1.5)*s.slide*.075;
  if(r||pitch)g.rotate(r+pitch);
  const im=art.player[0];
  g.transform(1,0,-s.turn*.115,1,0,0);

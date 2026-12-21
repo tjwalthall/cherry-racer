@@ -190,9 +190,17 @@ export function drawRoad(g,s){
   const px=W/2+scale*(lerp((p.x-W/2)/p.scale,(q.x-W/2)/q.scale,t)+o.x*ROAD*W/2);
   let py=H*.45+scale*(cy-heightAt(o.z))*H/2;
   let w=Math.min(720,o.size*scale*W/2);
-  const frame=o.type==='horse'?Number(Math.sin(s.elapsed*16)>.2||s.kick>0):o.frame||0, im=art[o.type][frame]||art[o.type][0],h=w*im.height/im.width;
+  const horse=o.type==='horse';
+  const stride=horse?(s.elapsed*2.65+o.phase)%1:0;
+  // Extended hind legs alternate between the two suspension beats.
+  const gallopPose=stride<.28?0:stride<.49?1:stride<.76?2:1;
+  const horseFrames=art.horse;
+  const frame=horse?(o.kicking?horseFrames.length-1:gallopPose):o.frame||0;
+  const im=art[o.type][frame]||art[o.type][0];
+  const h=w*im.height/im.width;
   if(o.type==='cherry'||o.type==='can'){py-=h*(.24+.12*Math.sin(s.elapsed*7+o.z*.002));g.globalAlpha=.88+.12*Math.sin(s.elapsed*7+o.z*.002)}
   if(o.type==='finish')py-=w*.23;
+  if(horse&&!o.kicking)py-=Math.sin(stride*2*Math.PI)**2*h*.055;
   if(o.airborne)py-=scale*H/2*(200+1750*jumpArc(o.z));
   const wreck=o.wreck;
   if(wreck?.ramp)py+=scale*H/2*Math.min(1650,Math.pow(wreck.age,1.5)*1500);
